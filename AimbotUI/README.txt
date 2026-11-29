@@ -1,4 +1,4 @@
-AIMBOT UI  v2.35.0  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.35.1  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.35.1
+  - Proc Glow removed. The module from 2.35.0 is gone from the addon and its settings tab.
+    Needs a full game restart (the addon's file list changed), not just /reload.
+    You can delete Modules\ProcGlow.lua from the AimbotUI folder; the game no longer loads it.
 
 NEW IN 2.35.0
   - NEW: Proc Glow (Combat tab). Your action buttons light up while a spell has a proc,

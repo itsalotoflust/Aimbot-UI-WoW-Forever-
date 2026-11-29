@@ -2,6 +2,10 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.35.1
+
+- **Proc Glow removed** at the user's request. `Modules/ProcGlow.lua` deleted and taken out of the TOC; README module table entry removed. No other module referenced it. Leftover `AimbotUIDB` settings under `mod.procglow` are unused and harmless. Needs a full game restart (TOC changed).
+
 ## 2.35.0
 
 - **New module: Proc Glow** (`Modules/ProcGlow.lua`, key `procglow`, Combat group; new file in the TOC after `FrameStyle.lua`: needs a full game restart). Lights every action button whose spell has a proc, plus its keybind text.

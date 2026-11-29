@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.35.0**
+**Current version: 2.35.1**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.35.1
+
+- **Proc Glow removed.** The module added in 2.35.0 is gone. Needs a full game restart.
 
 ## What's new in 2.35.0
 
@@ -150,7 +154,6 @@ Download **[AimbotUI.zip](https://github.com/itsalotoflust/Aimbot-UI-WoW-Forever
 | **Export / Import** | One line of text with your whole setup to share or copy to another account; paste one in to get the same setup. |
 | **Frame Style** | Restyles the player, target and target-of-target frames: big health bar with the number, thin power bar, black borders, round class-icon portraits. |
 | **Cast Bar** | Classic-style player cast bar (classic border, spark, flash) in place of the game's modern one. Yellow casts, green channels, red interrupts. |
-| **Proc Glow** | Lights up action buttons and their keybinds while a spell has a proc: game proc alerts, Overpower / Revenge / Riposte after a dodge, block or parry, buff procs (Hot Streak, Shadow Trance, The Art of War...) and your own "buff > spell" rules. |
 | **Buff Bar** | Clickable buttons for the food, elixirs, flasks, scrolls and weapon oils in your bags. Dims buffs you already have, shows time left, red count when low. Movable, starts at the top centre. |
 
 ## Slash commands
