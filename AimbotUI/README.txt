@@ -1,4 +1,4 @@
-AIMBOT UI  v2.34.1  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.35.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,26 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.35.0
+  - NEW: Proc Glow (Combat tab). Your action buttons light up while a spell has a proc,
+    and the keybind in the corner turns the glow colour too, so you can see at a glance
+    which key to press. Needs a full game restart (new file), not just /reload.
+    * Where procs come from (each can be switched off):
+      - the game's own proc alerts (the signal the game uses for its own button glow);
+      - abilities that unlock after a dodge, block or parry: Overpower, Revenge, Riposte,
+        Counterattack, Mongoose Bite, Victory Rush;
+      - buffs that empower a spell: Hot Streak (Pyroblast), Shadow Trance (Shadow Bolt),
+        The Art of War (Exorcism), Missile Barrage, Brain Freeze, Fingers of Frost,
+        Sudden Death, Taste for Blood, Lock and Load, Eclipse, Rime and more;
+      - your own rules: type  Buff name > Spell name  (e.g. Clearcasting > Arcane Missiles);
+      - optional, off by default: execute-range abilities (Execute, Hammer of Wrath, Kill Shot).
+    * Every rank of a spell lights up. Macros that show a spell light up too.
+    * No glow while the spell is on cooldown (can be switched off).
+    * Look: soft glow, solid border, keybind colour and size, custom or class colour,
+      opacity, pulse speed. Only-in-combat option. Bartender4 / Dominos / ElvUI buttons too.
+    * Test: Test... > Proc Glow lights every button for 5 seconds.
+    * /aimbot diag shows which procs it saw and what lit each button.
 
 NEW IN 2.34.1
   - Lorti Style: the coloured (green / red / yellow) strip behind the target's name no longer
