@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.36.5
+
+- **Proc Glow: Heating Up -> Pyroblast only at 3 stacks.** On Forever 400625 is Heating Up (1-3 stacks; SpellActivationOverlay's Forever effect has 1/2/3-stack overlays), but the data came from Season of Discovery, where 400625 is the full Hot Streak. Data entries can now carry `stacks`; `Data/ProcData.lua` has `{ buff = 400625, spells = { 11366 }, stacks = 3 }`.
+  - Buff index is now spell name -> stacks -> buff IDs; each button gets one slot per stack rule (key `button|spell|stacks|rulesVersion`), so Pyroblast has an any-count slot (Hot Streak 48108) and a 3-stack slot (Heating Up).
+  - A stack slot draws its glow on a `StatusBar` inside the slot (no-range fill, starts hidden) handed to the game with `SetApplicationBar(bar, { minApplications = 3, maxApplications = 3 })`; the game shows the bar only at that count, without our code reading the secret stacks (SpellActivationOverlay's technique for stack overlays). If the slot can't take a stack bar, that glow is left off (never lit at any count) and diag says so.
+  - Tests: 160 checks (+ two slots for Pyroblast with the right buff IDs, stack bar range / fill / hidden, glow only on the bar, no stack support leaves it off and is reported).
+
 ## 2.36.4
 
 - **Proc Glow ring animation is played by the game:** the ring texture uses `SetAtlas("UI-HUD-ActionBar-Proc-Loop-Flipbook")` with a looping `FlipBook` animation (6 rows, 5 columns, 30 frames, 1 s) started once when the glow is built (SpellActivationOverlay starts its aura-button animations the same way). In game the driver-stepped ring sometimes stood still in combat. The driver now only sets alpha for it; frame stepping stays as a fallback when FlipBook animations can't be made. Out of combat a stopped animation is re-started. Diag says which way the ring is animated.

@@ -44,7 +44,8 @@ NS.ProcData = {
         { buff = 79683, spells = { 5143 } },
         { buff = 400573, spells = { 5143 } },
         { buff = 400589, spells = { 5143 } },
-        { buff = 400625, spells = { 11366 } },
+        -- on Forever 400625 is Heating Up (1-3 stacks): Pyroblast only at 3 (Aimbot UI change)
+        { buff = 400625, spells = { 11366 }, stacks = 3 },
         { buff = 400670, spells = { 400640, 428739 } },
         { buff = 400730, spells = { 133, 401502, 412532 } },
     },

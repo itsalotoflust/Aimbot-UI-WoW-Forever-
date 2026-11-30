@@ -1,4 +1,4 @@
-AIMBOT UI  v2.36.4  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.36.5  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.36.5
+  - Proc Glow: Heating Up only lights Pyroblast at 3 stacks (when Pyroblast is ready), not at 1
+    or 2. Hot Streak still lights it straight away. The game itself checks the stack count, so
+    this works in combat too. /reload is enough.
 
 NEW IN 2.36.4
   - Proc Glow: the proc ring now keeps running in combat. The game plays the ring's animation

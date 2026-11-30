@@ -103,7 +103,7 @@ end
 local REACTIVE = { 7384, 6572, 14251, 19306, 1495, 34428 }   -- Overpower, Revenge, Riposte, Counterattack, Mongoose Bite, Victory Rush
 local EXECUTE  = { 5308, 24275, 53351 }                       -- Execute, Hammer of Wrath, Kill Shot
 local reactiveNames, executeNames = {}, {}
-local buffIndex = {}        -- spell name -> { [buffID] = true }
+local buffIndex = {}        -- spell name -> { [stacks] = { [buffID] = true } }   (stacks 0 = any count)
 local rulesVersion = 0
 
 local function PlayerClass()
@@ -115,15 +115,17 @@ local function BuildIndex()
     wipe(reactiveNames); wipe(executeNames); wipe(buffIndex)
     for _, id in ipairs(REACTIVE) do local n = SpellName(id); if n then reactiveNames[n] = true end end
     for _, id in ipairs(EXECUTE) do local n = SpellName(id); if n then executeNames[n] = true end end
-    local function Add(name, buff)
+    local function Add(name, buff, stacks)
         if not name or type(buff) ~= "number" then return end
+        stacks = tonumber(stacks) or 0
         buffIndex[name] = buffIndex[name] or {}
-        buffIndex[name][buff] = true
+        buffIndex[name][stacks] = buffIndex[name][stacks] or {}
+        buffIndex[name][stacks][buff] = true
     end
     local class = PlayerClass()
     local list = class and NS.ProcData and NS.ProcData[class]
     for _, e in ipairs(list or {}) do
-        for _, sid in ipairs(e.spells) do Add(SpellName(sid), e.buff) end
+        for _, sid in ipairs(e.spells) do Add(SpellName(sid), e.buff, e.stacks) end
     end
     for _, r in ipairs(S().rules or {}) do
         local n = Lower(r.spell)
@@ -328,7 +330,7 @@ end
 ----------------------------------------------------------------------
 local container, containerErr
 local slots = {}            -- key -> { key, btn, name, frame, decor, enabled, valid }
-local slotByBtn = {}        -- btn -> key of its current slot
+local slotByBtn = {}        -- btn -> { [key] = true } of the slots it should have now
 
 local function EnsureContainer()
     if container then return container end
@@ -361,7 +363,7 @@ local function PlaceSlot(sl)
     pcall(f.ClearAllPoints, f)
     pcall(f.SetAllPoints, f, sl.btn)
     pcall(f.EnableMouse, f, false)
-    StyleDecor(sl.decor, sl.btn)
+    if sl.decor then StyleDecor(sl.decor, sl.btn) end
     sl.placed = true
 end
 
@@ -373,18 +375,50 @@ local function SetSlotEnabled(sl, on)
     end
 end
 
-local function MakeSlot(key, btn, name, ids)
+-- A slot that needs an exact stack count (Heating Up at 3 for Pyroblast) puts its glow on a
+-- status bar inside the slot and hands that bar to the game with SetApplicationBar: the game
+-- shows the bar only while the buff's stack count is inside the range, without our code ever
+-- reading the (secret) count. Same technique SpellActivationOverlay uses for stack-based alerts.
+local function AttachStackBar(sl, f)
+    local okB, bar = pcall(CreateFrame, "StatusBar", nil, f)
+    if not okB or not bar then return nil, "no status bar" end
+    bar:SetAllPoints(f)
+    bar:Hide()
+    if Enum and Enum.StatusBarFillStyle and Enum.StatusBarFillStyle.StandardNoRangeFill then
+        pcall(bar.SetFillStyle, bar, Enum.StatusBarFillStyle.StandardNoRangeFill)
+    end
+    if not f.SetApplicationBar then return nil, "the game's slot has no stack-count bar" end
+    local ok, err = pcall(f.SetApplicationBar, f, bar, { minApplications = sl.stacks, maxApplications = sl.stacks })
+    if not ok then return nil, tostring(err) end
+    return bar
+end
+
+local function MakeSlot(key, btn, name, ids, stacks)
     if M.stats.slotBroken then return nil end
     local c = EnsureContainer()
     if not c or InCombat() then return nil end
-    local sl = { key = key, btn = btn, name = name, enabled = true, valid = true }
+    local sl = { key = key, btn = btn, name = name, stacks = stacks or 0, enabled = true, valid = true }
     local include = {}
     for id in pairs(ids) do include[id] = true end
     local opts = {
         templateNames = { "AimbotUIProcSlotTemplate" },
         initializeFrame = function(f)
             sl.frame = f
-            if not sl.decor then sl.decor = NewDecor(f) end
+            if not sl.decor then
+                local host = f
+                if sl.stacks > 0 then
+                    local bar, why = AttachStackBar(sl, f)
+                    if bar then
+                        host = bar
+                    else
+                        -- can't require the stack count here: build nothing rather than light at any count
+                        sl.stackFail = why
+                        M.stats.stackFail = why
+                        host = nil
+                    end
+                end
+                if host then sl.decor = NewDecor(host) end
+            end
             -- no scripts on this frame: the game shows / hides it with a secret value, which it
             -- refuses on frames that have script handlers (2.36.1: "Cannot be called with secrets
             -- due to existing script handlers"). So buff procs get the ring without the flash.
@@ -406,7 +440,12 @@ local function MakeSlot(key, btn, name, ids)
     end
     if f and not sl.frame then
         sl.frame = f
-        sl.decor = sl.decor or NewDecor(f)
+        if sl.stacks > 0 then
+            local bar, why = AttachStackBar(sl, f)
+            if bar then sl.decor = NewDecor(bar) else sl.stackFail = why; M.stats.stackFail = why end
+        else
+            sl.decor = sl.decor or NewDecor(f)
+        end
         PlaceSlot(sl)
     end
     M.stats.slotsMade = M.stats.slotsMade + 1
@@ -514,23 +553,29 @@ local function Refresh()
     EachButton(function(btn)
         local name, action, sid = ButtonSpell(btn)
 
-        -- buff procs
-        local key
-        local ids = name and s.buffs and buffIndex[name]
-        if ids then key = BtnName(btn) .. "|" .. name .. "|" .. rulesVersion end
-        local oldKey = slotByBtn[btn]
-        if oldKey and oldKey ~= key and slots[oldKey] then
-            slots[oldKey].valid = false
-            SetSlotEnabled(slots[oldKey], false)
+        -- buff procs: one slot per stack rule (any count, or exactly N) for this button's spell
+        local want = {}
+        local groups = name and s.buffs and buffIndex[name]
+        if groups then
+            for stacks, ids in pairs(groups) do
+                want[BtnName(btn) .. "|" .. name .. "|" .. stacks .. "|" .. rulesVersion] = { stacks = stacks, ids = ids }
+            end
         end
-        if key then
+        for oldKey in pairs(slotByBtn[btn] or {}) do
+            if not want[oldKey] and slots[oldKey] then
+                slots[oldKey].valid = false
+                SetSlotEnabled(slots[oldKey], false)
+            end
+        end
+        local keys = nil
+        for key, w in pairs(want) do
             local sl = slots[key]
             if not sl then
                 if inCombat then
                     pendingSync = true
                     M.stats.deferred = M.stats.deferred + 1
                 else
-                    sl = MakeSlot(key, btn, name, ids)
+                    sl = MakeSlot(key, btn, name, w.ids, w.stacks)
                 end
             end
             if sl then
@@ -538,10 +583,10 @@ local function Refresh()
                 SetSlotEnabled(sl, true)
                 if not inCombat and not sl.placed then PlaceSlot(sl) end
             end
-            slotByBtn[btn] = key
-        else
-            slotByBtn[btn] = nil
+            keys = keys or {}
+            keys[key] = true
         end
+        slotByBtn[btn] = keys
         seen[btn] = true
 
         -- unlocked abilities / test
@@ -569,9 +614,11 @@ local function Refresh()
         end
     end)
     -- buttons that disappeared
-    for btn, key in pairs(slotByBtn) do
+    for btn, keys in pairs(slotByBtn) do
         if not seen[btn] then
-            if slots[key] then slots[key].valid = false; SetSlotEnabled(slots[key], false) end
+            for key in pairs(keys) do
+                if slots[key] then slots[key].valid = false; SetSlotEnabled(slots[key], false) end
+            end
             slotByBtn[btn] = nil
         end
     end
@@ -757,6 +804,9 @@ function M:Diagnose()
     if anyD then
         P("  ring animation: " .. (anyD.ag and "played by the game (keeps going in combat)" or "stepped by Aimbot UI (fallback)"))
     end
+    if M.stats.stackFail then
+        P("  |cffff5555stack-count glows unavailable:|r " .. M.stats.stackFail .. "  (those glows are left off)")
+    end
     if M.stats.slotFail then
         P("  |cffff5555last slot error:|r " .. M.stats.slotFail
             .. (M.stats.slotBroken and "  (stopped trying until /reload)" or ""))
@@ -769,7 +819,8 @@ function M:Diagnose()
             if ok and not IsSecret(v) then shown = v and "SHOWN" or "hidden" elseif ok then shown = "secret" end
         end
         if sl.valid then
-            list[#list + 1] = string.format("%s=%s(%s)", BtnName(sl.btn), sl.name, shown)
+            list[#list + 1] = string.format("%s=%s%s(%s)", BtnName(sl.btn), sl.name,
+                sl.stacks > 0 and (" at " .. sl.stacks .. " stacks") or "", sl.stackFail and "can't check stacks" or shown)
         end
     end
     table.sort(list)
