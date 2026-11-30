@@ -1,4 +1,4 @@
-AIMBOT UI  v2.36.5  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.37.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,16 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.37.0
+  - NEW: Error Filter (Quality of Life tab, on by default). Hides the recurring scrambled
+    errors from iMorph, the ones that look like
+      [string ""]:1: attempted to perform indexed assignment ... (execution tainted by 'TellMeWhen')
+    The addon named at the end only touched the game first; the error is iMorph's own and
+    can't be fixed from outside. These errors are now dropped before BugSack (or the game's
+    error window) sees them, so no more "too many errors" spam. Errors from every other addon
+    still show as normal. /aimbot diag shows how many were hidden and the last one.
+    Needs a full game restart (new file).
 
 NEW IN 2.36.5
   - Proc Glow: Heating Up only lights Pyroblast at 3 stacks (when Pyroblast is ready), not at 1

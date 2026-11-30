@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.36.5**
+**Current version: 2.37.0**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.37.0
+
+- **New: Error Filter** (QoL, on by default). Hides iMorph's recurring scrambled `[string ""]` errors before BugSack sees them, so no more error spam; real errors still show. New file: needs a full game restart.
 
 ## What's new in 2.36.5
 
@@ -179,6 +183,7 @@ Download **[AimbotUI.zip](https://github.com/itsalotoflust/Aimbot-UI-WoW-Forever
 | **Frame Style** | Restyles the player, target and target-of-target frames: big health bar with the number, thin power bar, black borders, round class-icon portraits. |
 | **Cast Bar** | Classic-style player cast bar (classic border, spark, flash) in place of the game's modern one. Yellow casts, green channels, red interrupts. |
 | **Proc Glow** | Lights up action buttons and their keybinds while a spell has a proc, for every class and in combat: buff procs (Fingers of Frost, Hot Streak, Shadow Trance, The Art of War...), abilities that unlock (Overpower, Revenge, Riposte...) and your own "buff ID > spell" rules. |
+| **Error Filter** | Hides iMorph's recurring scrambled `[string ""]` errors before BugSack or the game's error window sees them; errors from every other addon still show. |
 | **Buff Bar** | Clickable buttons for the food, elixirs, flasks, scrolls and weapon oils in your bags. Dims buffs you already have, shows time left, red count when low. Movable, starts at the top centre. |
 
 ## Slash commands

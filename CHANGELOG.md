@@ -2,6 +2,15 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.37.0
+
+- **New module: Error Filter** (`Modules/ErrorFilter.lua`, key `errfilter`, QoL group, on by default; loaded right after `Core.lua` so it is in place while other addons load; new file: needs a full game restart).
+  - Puts its own handler in front of the game's error handler (`geterrorhandler` / `seterrorhandler`) as the file loads; BugGrabber (`!`, loads earlier) is the handler it passes to. BugGrabber (All Rights Reserved) is not read or changed.
+  - Drops only errors whose own location is code with an empty name, `[string ""]:N:` or `[]:N:` (how iMorph's scrambled code reports); everything else, including named snippets like `[string "--[==[ Error in 'X' ..."]` and messages that merely mention `[string ""]` later, goes to the previous handler with all its arguments. Secret or missing messages are passed on without comparing them. Off: everything passes on (the handler stays, so it never undoes another addon's).
+  - If another addon replaces the handler later, it steps back in front (checked at login, world enter and 5 s later; at most 5 re-installs). If the handler can't be replaced, it leaves it alone and diag says so.
+  - Diag: in front or not (and why), hidden count, errors passed on, last hidden message.
+  - Tests: 21 checks (dropped / passed cases with extra arguments, default on before settings load, off, secret message, step back in front, re-install cap, refusal reported, diag, page).
+
 ## 2.36.5
 
 - **Proc Glow: Heating Up -> Pyroblast only at 3 stacks.** On Forever 400625 is Heating Up (1-3 stacks; SpellActivationOverlay's Forever effect has 1/2/3-stack overlays), but the data came from Season of Discovery, where 400625 is the full Hot Streak. Data entries can now carry `stacks`; `Data/ProcData.lua` has `{ buff = 400625, spells = { 11366 }, stacks = 3 }`.
