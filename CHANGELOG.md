@@ -2,6 +2,10 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.36.2
+
+- **Proc Glow fix:** in game the action bars showed smeared dotted squares. Cause: the retail ring atlas is missing on Forever, so `retail` fell back to `classic`, and Forever's `IconAlertAnts` file is not the old 256 px sheet of 48 px cells. Now `retail` without the atlas draws `simple`; `classic` is removed (old saves holding it draw `simple`); the flash uses our own `squareglow` instead of the `IconAlert` sheet. Tests: 141 checks (old `classic` saves never draw the ants, missing ring art detected, flash found by its own texture).
+
 ## 2.36.1
 
 - **Proc Glow look** (user: "a solid HUGE square"). New `style` setting:

@@ -35,7 +35,7 @@ local M = {
         hideOnCD    = true,       -- unlocked abilities: no glow while cooling down
         onlyCombat  = false,
         thirdParty  = true,
-        style       = "retail",   -- "retail" ring / "classic" ants / "simple" glow + border
+        style       = "retail",   -- "retail" ring (when the client has it) / "simple" glow + border
         flash       = true,       -- short flash when a proc comes up
         size        = 1.0,        -- ring / ants size (1 = like the game)
         glow        = true,       -- simple style: soft glow
@@ -136,7 +136,6 @@ M._buffIndex = buffIndex
 ----------------------------------------------------------------------
 -- The look (same on container slots and on our own frames)
 --   retail : the game's modern proc ring (atlas UI-HUD-ActionBar-Proc-Loop-Flipbook), looping
---   classic: the old marching ants (Interface\SpellActivationOverlay\IconAlertAnts)
 --   simple : a soft glow and a thin border
 -- Every style starts with a short flash when the proc comes up.
 ----------------------------------------------------------------------
@@ -169,10 +168,13 @@ local function LoopArt()
 end
 M._LoopArt = function() return LoopArt() end
 
--- the style actually drawn ("retail" falls back to "classic" when the client lacks the art)
+-- the style actually drawn. "retail" falls back to "simple" when the client lacks the ring art.
+-- "classic" (the old ants sheet) is gone: on Forever that file is laid out differently and drew
+-- a smear of tiny squares (2.36.1); old saves holding "classic" draw "simple".
 local function Style()
     local st = S().style or "retail"
-    if st == "retail" and not LoopArt() then return "classic" end
+    if st == "classic" then return "simple" end
+    if st == "retail" and not LoopArt() then return "simple" end
     return st
 end
 
@@ -214,8 +216,7 @@ local function NewDecor(f)
     d.ants = f:CreateTexture(nil, "OVERLAY", nil, 6)
     d.ants:SetTexture(ANTS_TEX)
     d.flash = f:CreateTexture(nil, "OVERLAY", nil, 7)
-    d.flash:SetTexture(ALERT_TEX)
-    d.flash:SetTexCoord(0.00781250, 0.50781250, 0.27734375, 0.52734375)   -- the glow square of IconAlert
+    d.flash:SetTexture(GLOW_TEX)          -- our own art: the game's IconAlert sheet is laid out differently on Forever
     d.flash:SetBlendMode("ADD")
     d.flash:SetAlpha(0)
     d.key = f:CreateFontString(nil, "OVERLAY")
@@ -252,7 +253,7 @@ local function StyleDecor(d, btn)
     Around(d.ants, f, w * 0.095)
     d.ants:SetDesaturated(tinted)
     if tinted then d.ants:SetVertexColor(r, g, bb, 1) else d.ants:SetVertexColor(1, 1, 1, 1) end
-    d.ants:SetShown(st == "classic")
+    d.ants:SetShown(false)
 
     -- simple: soft glow + thin border, kept close to the button
     local o = s.outset or 3
@@ -591,12 +592,7 @@ local function Animate(d, show, a, now, st, loopUV, antsUV)
     else
         d.loop:SetAlpha(0)
     end
-    if st == "classic" then
-        d.ants:SetTexCoord(antsUV[1], antsUV[2], antsUV[3], antsUV[4])
-        d.ants:SetAlpha(a)
-    else
-        d.ants:SetAlpha(0)
-    end
+    d.ants:SetAlpha(0)
     if st == "simple" then
         local pa = a
         if s.pulse then
@@ -713,7 +709,7 @@ function M:Diagnose()
         P("  aura container: not made yet (made when a button holds a spell that can light up)")
     end
     local art = LoopArt()
-    P("  style: " .. Style() .. ((S().style == "retail" and not art) and "  (retail art not found on this client, using classic)" or "")
+    P("  style: " .. Style() .. ((S().style == "retail" and not art) and "  (retail ring art not found on this client, using simple)" or "")
         .. (art and string.format("  [ring art %sx%s]", tostring(art.w), tostring(art.h)) or ""))
     if M.stats.slotFail then P("  |cffff5555last slot error:|r " .. M.stats.slotFail) end
     local list = {}
@@ -836,8 +832,7 @@ function M.Build(page)
     page:Section("Look")
     g, s = Bind("style")
     page:Cycle("Style", {
-        { "retail", "Retail (the modern proc ring)" },
-        { "classic", "Classic (marching ants)" },
+        { "retail", "Retail (the modern proc ring, if this client has it)" },
         { "simple", "Simple glow and border" },
     }, g, s)
     g, s = Bind("flash")

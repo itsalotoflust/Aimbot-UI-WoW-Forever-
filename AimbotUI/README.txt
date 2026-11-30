@@ -1,4 +1,4 @@
-AIMBOT UI  v2.36.1  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.36.2  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,13 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.36.2
+  - Proc Glow: fixed the dotted gold squares all over the action bars. This client has no
+    retail proc-ring art, so 2.36.1 fell back to the old "marching ants" picture, and that
+    picture is laid out differently on Forever. Now it falls back to the Simple glow instead,
+    the Classic style is gone, and the proc flash uses Aimbot UI's own glow picture.
+    /reload is enough.
 
 NEW IN 2.36.1
   - Proc Glow looks like the game's own proc glow now instead of a big solid square:
