@@ -253,7 +253,7 @@ local function ClassColor(unit)
 end
 
 local function HealthColor(unit)
-    if not UnitExists or not UnitExists(unit) then return nil end
+    if not NS.UnitTruth(UnitExists, unit) then return nil end
     local okP, isPlayer = pcall(UnitIsPlayer, unit)
     isPlayer = okP and Clean(isPlayer)
     if isPlayer and S().classHealth then
@@ -526,7 +526,7 @@ end
 -- Portrait: round, ring, class icon
 ----------------------------------------------------------------------
 local function ClassIcon(tex, unit)
-    if not (tex and tex.SetTexture and UnitExists and UnitExists(unit)) then return end
+    if not (tex and tex.SetTexture and NS.UnitTruth(UnitExists, unit)) then return end
     local okP, isPlayer = pcall(UnitIsPlayer, unit)
     if not (okP and Clean(isPlayer)) then return end
     local okC, _, class = pcall(UnitClass, unit)

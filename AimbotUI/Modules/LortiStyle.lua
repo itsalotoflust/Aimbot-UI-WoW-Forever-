@@ -117,7 +117,7 @@ local function SetAlphaOf(paths, a)
 end
 
 local function ClassColor(unit)
-    local _, class = UnitClass(unit)
+    local class = NS.SafeUnitClass(unit)
     if not class then return end
     if class == "SHAMAN" then return 0, 0.44, 0.87 end   -- Lorti's shaman blue
     local c = RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
@@ -487,12 +487,13 @@ local barHooked = {}
 -- Lorti's colour(): class color, tap-denied gray, or reaction green / yellow / red.
 local function HealthColor(unit)
     local s = S()
-    if not UnitExists(unit) then return end
-    if s.classBars and UnitIsPlayer(unit) then
+    local T = NS.UnitTruth
+    if not T(UnitExists, unit) then return end
+    if s.classBars and T(UnitIsPlayer, unit) then
         local r, g, b = ClassColor(unit)
         if r then return r, g, b end
     end
-    if UnitIsTapDenied and not UnitPlayerControlled(unit) and UnitIsTapDenied(unit) then
+    if T(UnitPlayerControlled, unit) == false and T(UnitIsTapDenied, unit) then
         return 0.5, 0.5, 0.5
     end
     if s.reactionBars then
@@ -578,8 +579,10 @@ local PORTRAITS = {
 }
 
 local function ClassPortrait(tex, unit)
-    if not (tex and tex.SetTexture and UnitExists(unit) and UnitIsPlayer(unit)) then return end
-    local _, class = UnitClass(unit)
+    if not (tex and tex.SetTexture) then return end
+    -- nil when the game hides the unit's class (e.g. just after leaving a group): the game's own
+    -- portrait stays until it can be read again
+    local class = NS.SafeUnitClass(unit, true)
     if class and CLASS_FILES[class] then
         tex:SetTexture(TEX.classes .. class)
         tex:SetTexCoord(0, 1, 0, 1)
@@ -593,7 +596,7 @@ local function ApplyPortraits()
         if tex and not Owned(entry.unit) then
             if s.enabled and s.classPortraits then
                 ClassPortrait(tex, entry.unit)
-            elseif SetPortraitTexture and UnitExists(entry.unit) then
+            elseif SetPortraitTexture then
                 pcall(SetPortraitTexture, tex, entry.unit)
             end
         end

@@ -7,7 +7,7 @@
 local ADDON_NAME, NS = ...
 _G.AimbotUI = NS
 
-NS.version = "2.37.0"
+NS.version = "2.37.1"
 NS.modules = {}
 NS.moduleOrder = {}
 
@@ -27,6 +27,31 @@ end
 -- True if a value is a Midnight-style "secret value" (can't be compared/branched on).
 local issecret = _G.issecretvalue or function() return false end
 NS.IsSecret = issecret
+
+-- Ask a yes/no question about a unit (UnitExists, UnitIsPlayer...): true / false, or nil when
+-- the answer is secret or the call fails.
+function NS.UnitTruth(fn, unit)
+    if type(fn) ~= "function" then return nil end
+    local ok, v = pcall(fn, unit)
+    if not ok or issecret(v) then return nil end
+    return v and true or false
+end
+
+-- A unit's class file ("MAGE", ...) or nil. Nil whenever the game hides anything about the unit
+-- (secret values can't be used as table keys or tested), e.g. right after leaving a group.
+-- playersOnly: nil for NPCs.
+function NS.SafeUnitClass(unit, playersOnly)
+    if not UnitExists or not UnitClass then return nil end
+    local okE, exists = pcall(UnitExists, unit)
+    if not okE or issecret(exists) or not exists then return nil end
+    if playersOnly then
+        local okP, isPlayer = pcall(UnitIsPlayer, unit)
+        if not okP or issecret(isPlayer) or not isPlayer then return nil end
+    end
+    local okC, _, class = pcall(UnitClass, unit)
+    if not okC or type(class) ~= "string" or issecret(class) then return nil end
+    return class
+end
 
 -- Walk a "A.B.C" path from _G; returns nil if any step is missing.
 function NS.Resolve(path)

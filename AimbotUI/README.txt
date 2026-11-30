@@ -1,4 +1,4 @@
-AIMBOT UI  v2.37.0  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.37.1  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,14 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.37.1
+  - Fixed "error in Lorti Style: portraits ... attempted to index a table that cannot be indexed
+    with secret keys". Right after leaving a group (and in some other moments) the game hides
+    who your target or focus is from addons; the class portrait and the class-coloured health
+    bars tried to use that hidden class anyway. They now wait until the game shows it again
+    (the game's own portrait / colour stays meanwhile). Same fix in the Skin module and Frame
+    Style. /reload is enough.
 
 NEW IN 2.37.0
   - NEW: Error Filter (Quality of Life tab, on by default). Hides the recurring scrambled

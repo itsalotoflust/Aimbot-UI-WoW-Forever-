@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.37.1
+
+- **Fix: secret unit class used as a table key** (user saw `error in Lorti Style: portraits: LortiStyle.lua:583: attempted to index a table that cannot be indexed with secret keys` right after "You leave the group"). `UnitClass` returned a secret class file and `CLASS_FILES[class]` indexed with it.
+  - New Core helpers: `NS.SafeUnitClass(unit, playersOnly)` (class file or nil; nil when `UnitExists`, `UnitIsPlayer` or the class is secret) and `NS.UnitTruth(fn, unit)` (true / false, nil when secret or failing).
+  - Lorti Style: class portraits, `ClassColor`, `HealthColor` (exists / player / player-controlled / tap-denied checks) use them; the game portrait call no longer pre-checks `UnitExists`. Skin: class-coloured health bars. Frame Style: two `UnitExists` checks. Nameplate Icons was already safe.
+  - Tests: `test_secretclass.lua` (helpers with readable / secret / missing units; source scan: no direct `UnitClass` / `UnitIsPlayer` / `UnitExists` calls left in Lorti Style, Skin, Frame Style). Fails on 2.37.0.
+
 ## 2.37.0
 
 - **New module: Error Filter** (`Modules/ErrorFilter.lua`, key `errfilter`, QoL group, on by default; loaded right after `Core.lua` so it is in place while other addons load; new file: needs a full game restart).

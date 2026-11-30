@@ -171,8 +171,7 @@ local HEALTHBARS = {
 
 local function ColorBar(bar, unit)
     if not bar or not bar.SetStatusBarColor then return end
-    if not UnitExists(unit) or not UnitIsPlayer(unit) then return end
-    local _, class = UnitClass(unit)
+    local class = NS.SafeUnitClass(unit, true)
     local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     if c then bar:SetStatusBarColor(c.r, c.g, c.b) end
 end
