@@ -2,6 +2,17 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.36.1
+
+- **Proc Glow look** (user: "a solid HUGE square"). New `style` setting:
+  - `retail` (default): the game's atlas `UI-HUD-ActionBar-Proc-Loop-Flipbook`, stepped through a 5 x 6 grid (30 frames, 1 s loop) by the shared driver with `SetTexCoord` inside the atlas rectangle, drawn on a square 1.4x the button (button width read with a guarded `GetWidth`, fallback 36). Falls back to `classic` when `C_Texture.GetAtlasInfo` finds no such atlas.
+  - `classic`: `Interface\SpellActivationOverlay\IconAlertAnts` (48 px cells, 22 frames, 0.01 s each) at 85% of that square.
+  - `simple`: the old soft glow + border, now `outset` 3 by default.
+  - `flash`: the IconAlert glow square shrinks from twice the button onto it and fades over 0.35 s when a proc comes up (slot frame `OnShow` hook for buff procs; first light for our own frames).
+  - `tint`: `game` (art's own gold), `custom` or `class` (desaturated art, vertex colour). `size` slider for ring / ants. `colorMode` replaced by `tint`.
+  - Diag line shows the style in use and the ring atlas size.
+  - Tests: 141 checks (+ ring frame inside the atlas and one grid cell, animation advances, ants cell, styles hide each other, flash on slot show and ends, tint).
+
 ## 2.36.0
 
 - **New module: Proc Glow** (`Modules/ProcGlow.lua` + `Modules/ProcGlow.xml`, data `Data/ProcData.lua`, key `procs`, Combat group; three new files in the TOC after `FrameStyle.lua`: needs a full game restart).

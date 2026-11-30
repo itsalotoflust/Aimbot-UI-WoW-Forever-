@@ -35,12 +35,15 @@ local M = {
         hideOnCD    = true,       -- unlocked abilities: no glow while cooling down
         onlyCombat  = false,
         thirdParty  = true,
-        glow        = true,
-        border      = true,
+        style       = "retail",   -- "retail" ring / "classic" ants / "simple" glow + border
+        flash       = true,       -- short flash when a proc comes up
+        size        = 1.0,        -- ring / ants size (1 = like the game)
+        glow        = true,       -- simple style: soft glow
+        border      = true,       -- simple style: thin border
         borderSize  = 2,
-        outset      = 6,
+        outset      = 3,
         keybind     = true,
-        colorMode   = "custom",
+        tint        = "game",     -- "game" gold art / "custom" / "class"
         color       = { 1.00, 0.82, 0.20, 1 },
         opacity     = 1.0,
         pulse       = true,
@@ -132,25 +135,72 @@ M._buffIndex = buffIndex
 
 ----------------------------------------------------------------------
 -- The look (same on container slots and on our own frames)
+--   retail : the game's modern proc ring (atlas UI-HUD-ActionBar-Proc-Loop-Flipbook), looping
+--   classic: the old marching ants (Interface\SpellActivationOverlay\IconAlertAnts)
+--   simple : a soft glow and a thin border
+-- Every style starts with a short flash when the proc comes up.
 ----------------------------------------------------------------------
-local GLOW_TEX = "Interface\\AddOns\\AimbotUI\\media\\sparkle\\squareglow"
-local decors = {}           -- list of every decor object, for the pulse driver
+local GLOW_TEX  = "Interface\\AddOns\\AimbotUI\\media\\sparkle\\squareglow"
+local ANTS_TEX  = "Interface\\SpellActivationOverlay\\IconAlertAnts"
+local ALERT_TEX = "Interface\\SpellActivationOverlay\\IconAlert"
+local LOOP_ATLAS = "UI-HUD-ActionBar-Proc-Loop-Flipbook"
+local LOOP_ROWS, LOOP_COLS, LOOP_FRAMES, LOOP_TIME = 6, 5, 30, 1.0
+local ANTS_COLS, ANTS_FRAMES, ANTS_STEP, ANTS_UV = 5, 22, 0.01, 48 / 256
+local FLASH_TIME = 0.35
+local decors = {}           -- list of every decor object, for the animation driver
 
-local function Color()
+-- the retail art, looked up once: { file, l, r, t, b } or false
+local loopArt
+local function LoopArt()
+    if loopArt ~= nil then return loopArt or nil end
+    loopArt = false
+    if C_Texture and C_Texture.GetAtlasInfo then
+        local ok, info = pcall(C_Texture.GetAtlasInfo, LOOP_ATLAS)
+        if ok and type(info) == "table" and (info.file or info.filename) then
+            loopArt = {
+                file = info.file or info.filename,
+                l = info.leftTexCoord or 0, r = info.rightTexCoord or 1,
+                t = info.topTexCoord or 0, b = info.bottomTexCoord or 1,
+                w = info.width, h = info.height,
+            }
+        end
+    end
+    return loopArt or nil
+end
+M._LoopArt = function() return LoopArt() end
+
+-- the style actually drawn ("retail" falls back to "classic" when the client lacks the art)
+local function Style()
+    local st = S().style or "retail"
+    if st == "retail" and not LoopArt() then return "classic" end
+    return st
+end
+
+local function Tint()
     local s = S()
-    if s.colorMode == "class" then
+    if s.tint == "class" then
         local class = PlayerClass()
         local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
-        if c then return c.r, c.g, c.b end
+        if c then return c.r, c.g, c.b, true end
+    elseif s.tint == "custom" then
+        local c = s.color
+        return c[1], c[2], c[3], true
     end
-    local c = s.color
-    return c[1], c[2], c[3]
+    return 1, 0.82, 0.2, false      -- the game's own gold
 end
 
 local function HotKeyOf(btn)
     local hk = btn.HotKey
     if not hk then hk = _G[BtnName(btn) .. "HotKey"] end
     return hk
+end
+
+local function ButtonWidth(btn)
+    if btn and btn.GetWidth then
+        local ok, w = pcall(btn.GetWidth, btn)
+        if ok and type(w) == "number" and not IsSecret(w) and w > 4 then return w end
+    end
+    return 36
 end
 
 -- textures on frame f (which covers the button), kept in our own table
@@ -160,34 +210,70 @@ local function NewDecor(f)
     d.soft:SetTexture(GLOW_TEX)
     d.soft:SetBlendMode("ADD")
     for i = 1, 4 do d.edges[i] = f:CreateTexture(nil, "OVERLAY", nil, 6) end
+    d.loop = f:CreateTexture(nil, "OVERLAY", nil, 6)
+    d.ants = f:CreateTexture(nil, "OVERLAY", nil, 6)
+    d.ants:SetTexture(ANTS_TEX)
+    d.flash = f:CreateTexture(nil, "OVERLAY", nil, 7)
+    d.flash:SetTexture(ALERT_TEX)
+    d.flash:SetTexCoord(0.00781250, 0.50781250, 0.27734375, 0.52734375)   -- the glow square of IconAlert
+    d.flash:SetBlendMode("ADD")
+    d.flash:SetAlpha(0)
     d.key = f:CreateFontString(nil, "OVERLAY")
     d.key:SetFont(STANDARD_TEXT_FONT, 12, "THICKOUTLINE")
     d.key:SetJustifyH("RIGHT")
-    d.visible = true          -- our wish; the pulse driver turns it into alpha
+    d.flashStart = nil
     decors[#decors + 1] = d
     return d
 end
 
+local function Around(tex, f, o)
+    tex:ClearAllPoints()
+    tex:SetPoint("TOPLEFT", f, "TOPLEFT", -o, o)
+    tex:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", o, -o)
+end
+
 local function StyleDecor(d, btn)
     local s = S()
-    local o = s.outset or 6
     local f = d.frame
-    d.soft:ClearAllPoints()
-    d.soft:SetPoint("TOPLEFT", f, "TOPLEFT", -o, o)
-    d.soft:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", o, -o)
+    local st = Style()
+    local w = ButtonWidth(btn) * (s.size or 1)
+    d.w = w
+    local r, g, bb, tinted = Tint()
+
+    -- retail ring: drawn on a square 1.4x the button, like the game does
+    local art = LoopArt()
+    if art then d.loop:SetTexture(art.file) end
+    Around(d.loop, f, w * 0.2)
+    d.loop:SetDesaturated(tinted)
+    if tinted then d.loop:SetVertexColor(r, g, bb, 1) else d.loop:SetVertexColor(1, 1, 1, 1) end
+    d.loop:SetShown(st == "retail")
+
+    -- classic ants: 85% of that square
+    Around(d.ants, f, w * 0.095)
+    d.ants:SetDesaturated(tinted)
+    if tinted then d.ants:SetVertexColor(r, g, bb, 1) else d.ants:SetVertexColor(1, 1, 1, 1) end
+    d.ants:SetShown(st == "classic")
+
+    -- simple: soft glow + thin border, kept close to the button
+    local o = s.outset or 3
+    Around(d.soft, f, o)
+    d.soft:SetVertexColor(r, g, bb, 1)
+    d.soft:SetShown(st == "simple" and s.glow and true or false)
     local b = s.borderSize or 2
     local e = d.edges
     e[1]:ClearAllPoints(); e[1]:SetPoint("TOPLEFT", f, "TOPLEFT"); e[1]:SetPoint("TOPRIGHT", f, "TOPRIGHT"); e[1]:SetHeight(b)
     e[2]:ClearAllPoints(); e[2]:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT"); e[2]:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT"); e[2]:SetHeight(b)
     e[3]:ClearAllPoints(); e[3]:SetPoint("TOPLEFT", f, "TOPLEFT"); e[3]:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT"); e[3]:SetWidth(b)
     e[4]:ClearAllPoints(); e[4]:SetPoint("TOPRIGHT", f, "TOPRIGHT"); e[4]:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT"); e[4]:SetWidth(b)
-    local r, g, bb = Color()
-    d.soft:SetVertexColor(r, g, bb, 1)
-    d.soft:SetShown(s.glow and true or false)
     for i = 1, 4 do
         e[i]:SetColorTexture(r, g, bb, 1)
-        e[i]:SetShown(s.border and true or false)
+        e[i]:SetShown(st == "simple" and s.border and true or false)
     end
+
+    -- flash when the proc comes up
+    d.flash:SetVertexColor(tinted and r or 1, tinted and g or 1, tinted and bb or 1, 1)
+    d.flash:SetShown(s.flash and true or false)
+
     -- keybind: a coloured copy of the button's keybind text, drawn on top of it
     d.key:SetTextColor(r, g, bb, 1)
     local show = false
@@ -213,7 +299,6 @@ local function StyleDecor(d, btn)
     end
     d.key:SetShown(show)
 end
-
 ----------------------------------------------------------------------
 -- Buff procs: slots in the game's aura container
 ----------------------------------------------------------------------
@@ -275,6 +360,9 @@ local function MakeSlot(key, btn, name, ids)
         initializeFrame = function(f)
             sl.frame = f
             if not sl.decor then sl.decor = NewDecor(f) end
+            local d = sl.decor
+            -- the game shows the slot when the buff comes up: start the flash then
+            pcall(f.HookScript, f, "OnShow", function() d.flashStart = GetTime() end)
             PlaceSlot(sl)
         end,
         candidateFilters = { includeSpellIDs = include },
@@ -289,6 +377,8 @@ local function MakeSlot(key, btn, name, ids)
     if f and not sl.frame then
         sl.frame = f
         sl.decor = sl.decor or NewDecor(f)
+        local d = sl.decor
+        pcall(f.HookScript, f, "OnShow", function() d.flashStart = GetTime() end)
         PlaceSlot(sl)
     end
     M.stats.slotsMade = M.stats.slotsMade + 1
@@ -439,7 +529,10 @@ local function Refresh()
         end
         if why then
             local d = OwnDecor(btn)
-            StyleDecor(d, btn)
+            if not ownLit[btn] then
+                StyleDecor(d, btn)
+                d.flashStart = GetTime()
+            end
             d.frame:Show()
             ownLit[btn] = why
         elseif ownLit[btn] then
@@ -482,32 +575,87 @@ M._RefreshSoon = RefreshSoon
 -- Pulse: one driver for every glow, so they all pulse together
 ----------------------------------------------------------------------
 local driver = CreateFrame("Frame")
+
+-- one frame of the animation for every glow
+local function Animate(d, show, a, now, st, loopUV, antsUV)
+    if not show then
+        d.loop:SetAlpha(0); d.ants:SetAlpha(0); d.soft:SetAlpha(0); d.flash:SetAlpha(0)
+        for i = 1, 4 do d.edges[i]:SetAlpha(0) end
+        d.key:SetAlpha(0)
+        return
+    end
+    local s = S()
+    if st == "retail" and loopUV then
+        d.loop:SetTexCoord(loopUV[1], loopUV[2], loopUV[3], loopUV[4])
+        d.loop:SetAlpha(a)
+    else
+        d.loop:SetAlpha(0)
+    end
+    if st == "classic" then
+        d.ants:SetTexCoord(antsUV[1], antsUV[2], antsUV[3], antsUV[4])
+        d.ants:SetAlpha(a)
+    else
+        d.ants:SetAlpha(0)
+    end
+    if st == "simple" then
+        local pa = a
+        if s.pulse then
+            local lo = s.pulseMin or 0.35
+            local wave = 0.5 + 0.5 * math.cos(now * math.pi * 2 * (s.pulseSpeed or 1))
+            pa = a * (lo + (1 - lo) * wave)
+        end
+        d.soft:SetAlpha(pa)
+        for i = 1, 4 do d.edges[i]:SetAlpha(math.min(1, pa + 0.25)) end
+    else
+        d.soft:SetAlpha(0)
+        for i = 1, 4 do d.edges[i]:SetAlpha(0) end
+    end
+    -- flash: a bright square that shrinks from twice the button onto it and fades out
+    local fs = d.flashStart
+    if fs and s.flash and now - fs < FLASH_TIME then
+        local p = (now - fs) / FLASH_TIME
+        local o = (d.w or 36) * (0.5 * (1 - p))
+        Around(d.flash, d.frame, o)
+        d.flash:SetAlpha(a * (1 - p))
+    else
+        d.flash:SetAlpha(0)
+        d.flashStart = nil
+    end
+    d.key:SetAlpha(1)
+end
+
+local function LoopUV(now)
+    local art = LoopArt()
+    if not art then return nil end
+    local i = math.floor((now % LOOP_TIME) / LOOP_TIME * LOOP_FRAMES)
+    local col, row = i % LOOP_COLS, math.floor(i / LOOP_COLS)
+    local cw, rh = (art.r - art.l) / LOOP_COLS, (art.b - art.t) / LOOP_ROWS
+    local l, t = art.l + col * cw, art.t + row * rh
+    return { l, l + cw, t, t + rh }
+end
+
+local function AntsUV(now)
+    local i = math.floor(now / ANTS_STEP) % ANTS_FRAMES
+    local col, row = i % ANTS_COLS, math.floor(i / ANTS_COLS)
+    local l, t = col * ANTS_UV, row * ANTS_UV
+    return { l, l + ANTS_UV, t, t + ANTS_UV }
+end
+M._LoopUV, M._AntsUV = LoopUV, AntsUV
+
 driver:SetScript("OnUpdate", function()
     if not NS.db then return end
     local s = S()
+    local now = GetTime()
     local a = s.opacity or 1
-    if s.pulse then
-        local lo = s.pulseMin or 0.35
-        local wave = 0.5 + 0.5 * math.cos(GetTime() * math.pi * 2 * (s.pulseSpeed or 1))
-        a = a * (lo + (1 - lo) * wave)
-    end
-    local combatGate = (not s.onlyCombat) or InCombat() or testUntil > GetTime()
-    local edgeA = math.min(1, a + 0.25)
+    local st = Style()
+    local loopUV = (st == "retail") and LoopUV(now) or nil
+    local antsUV = AntsUV(now)
+    local combatGate = (not s.onlyCombat) or InCombat() or testUntil > now
     for _, sl in pairs(slots) do
-        local d = sl.decor
-        if d then
-            local show = s.enabled and sl.valid and combatGate
-            d.soft:SetAlpha(show and a or 0)
-            for i = 1, 4 do d.edges[i]:SetAlpha(show and edgeA or 0) end
-            d.key:SetAlpha(show and 1 or 0)
-        end
+        if sl.decor then Animate(sl.decor, s.enabled and sl.valid and combatGate, a, now, st, loopUV, antsUV) end
     end
     for btn in pairs(ownLit) do
-        local d = own[btn]
-        local show = combatGate
-        d.soft:SetAlpha(show and a or 0)
-        for i = 1, 4 do d.edges[i]:SetAlpha(show and edgeA or 0) end
-        d.key:SetAlpha(show and 1 or 0)
+        Animate(own[btn], combatGate, a, now, st, loopUV, antsUV)
     end
 end)
 
@@ -564,6 +712,9 @@ function M:Diagnose()
     else
         P("  aura container: not made yet (made when a button holds a spell that can light up)")
     end
+    local art = LoopArt()
+    P("  style: " .. Style() .. ((S().style == "retail" and not art) and "  (retail art not found on this client, using classic)" or "")
+        .. (art and string.format("  [ring art %sx%s]", tostring(art.w), tostring(art.h)) or ""))
     if M.stats.slotFail then P("  |cffff5555last slot error:|r " .. M.stats.slotFail) end
     local list = {}
     for _, sl in pairs(slots) do
@@ -683,24 +834,40 @@ function M.Build(page)
     end, "Remove")
 
     page:Section("Look")
-    g, s = Bind("glow")
-    page:Check("Soft glow around the button", g, s)
-    g, s = Bind("border")
-    page:Check("Solid coloured border", g, s)
-    g, s = Bind("keybind")
-    page:Check("Light up the keybind text too", g, s)
-    local function Num(v) return string.format("%d", math.floor(v + 0.5)) end
-    g, s = Bind("borderSize")
-    page:Slider("Border thickness", 1, 5, 1, g, s, Num)
-    g, s = Bind("outset")
-    page:Slider("Glow reach past the button", 0, 16, 1, g, s, Num)
-    g, s = Bind("colorMode")
-    page:Cycle("Color", { { "custom", "Custom color" }, { "class", "My class color" } }, g, s)
+    g, s = Bind("style")
+    page:Cycle("Style", {
+        { "retail", "Retail (the modern proc ring)" },
+        { "classic", "Classic (marching ants)" },
+        { "simple", "Simple glow and border" },
+    }, g, s)
+    g, s = Bind("flash")
+    page:Check("Flash when a proc comes up", g, s)
+    g, s = Bind("size")
+    page:Slider("Ring size", 0.6, 1.6, 0.05, g, s, function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end)
+    g, s = Bind("tint")
+    page:Cycle("Color", {
+        { "game", "The game's gold" },
+        { "custom", "Custom color" },
+        { "class", "My class color" },
+    }, g, s)
     page:Color("Custom color",
         function() return S().color end,
         function(r, gg, b) local c = S().color; c[1], c[2], c[3] = r, gg, b; Changed() end)
     g, s = Bind("opacity")
     page:Slider("Opacity", 0.2, 1, 0.05, g, s, function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end)
+    g, s = Bind("keybind")
+    page:Check("Light up the keybind text too", g, s)
+
+    page:Section("Simple style", "Only used with the Simple style")
+    g, s = Bind("glow")
+    page:Check("Soft glow around the button", g, s)
+    g, s = Bind("border")
+    page:Check("Thin border", g, s)
+    local function Num(v) return string.format("%d", math.floor(v + 0.5)) end
+    g, s = Bind("borderSize")
+    page:Slider("Border thickness", 1, 5, 1, g, s, Num)
+    g, s = Bind("outset")
+    page:Slider("Glow reach past the button", 0, 12, 1, g, s, Num)
     g, s = Bind("pulse")
     page:Check("Pulse", g, s)
     g, s = Bind("pulseSpeed")

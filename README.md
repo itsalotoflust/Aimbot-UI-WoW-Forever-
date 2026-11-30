@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.36.0**
+**Current version: 2.36.1**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.36.1
+
+- **Proc Glow** now looks like the game's own proc glow: the modern ring running around the button with a flash when the proc comes up (or classic marching ants, or a small simple glow), in the game's gold, a custom colour or your class colour. `/reload` is enough.
 
 ## What's new in 2.36.0
 

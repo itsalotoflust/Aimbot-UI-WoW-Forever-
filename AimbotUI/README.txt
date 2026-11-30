@@ -1,4 +1,4 @@
-AIMBOT UI  v2.36.0  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.36.1  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,16 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.36.1
+  - Proc Glow looks like the game's own proc glow now instead of a big solid square:
+    * Retail style (default): the modern proc ring that runs around the button, with a short
+      flash when the proc comes up.
+    * Classic style: the old marching ants. Simple style: a small soft glow and thin border.
+    * Colour: the game's gold (default), a custom colour or your class colour. Ring size and
+      opacity sliders. "Flash when a proc comes up" can be switched off.
+    * If this client lacks the retail ring art, it uses the classic ants (/aimbot diag says so).
+    /reload is enough.
 
 NEW IN 2.36.0
   - NEW: Proc Glow (Combat tab), rebuilt from scratch. Your action buttons light up while a spell
