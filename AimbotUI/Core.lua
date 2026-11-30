@@ -7,7 +7,7 @@
 local ADDON_NAME, NS = ...
 _G.AimbotUI = NS
 
-NS.version = "2.37.1"
+NS.version = "2.37.2"
 NS.modules = {}
 NS.moduleOrder = {}
 
@@ -357,6 +357,7 @@ NS.WINDOW_DEFAULTS = {
     muted    = { 0.62, 0.62, 0.67, 1.00 },
     skin     = "modern",          -- "classic" (game style) or "modern" (flat); set by the theme
     sectionTabs = true,           -- 2.34.0: Sharp style shows a tab's sections as tabs at the top
+    sectionLines = true,          -- 2.37.2: a line runs from each section title to the right edge
     classicBorder = "stone",
     classicBack   = "dark",
     font        = "default",      -- see UI.FONTS

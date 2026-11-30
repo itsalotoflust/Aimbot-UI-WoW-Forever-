@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.37.2
+
+- **Settings window: line after section titles** (window setting `sectionLines`, default on; General > Theme > "Line after section titles", applied live through `UI.ApplySectionLines`).
+  - Modern: 1 px accent line (`UI.Accent`, 0.55) from the title's right edge to 16 px from the card's right edge, at the title's height. Classic: same in gold; Blizzard's divider under the title shows only while the line is off.
+  - Sharp: on the header bar from the title (or after the grey description) to the fold button. The description now has a measured width (its text width, never past the fold button, shrunk to leave the line at least 30 px); recomputed when the card resizes (`HookScript("OnSizeChanged")`); the line hides only when even that doesn't fit.
+  - Tests: `test_sectionlines.lua` (UI.lua loaded with mock frames; all three styles: line exists, 1 px, starts at the title, right end at the title's height, live off / on, Classic divider swap; Sharp description width, shrink, no-room hide, off case). 33 checks; fails on 2.37.1.
+
 ## 2.37.1
 
 - **Fix: secret unit class used as a table key** (user saw `error in Lorti Style: portraits: LortiStyle.lua:583: attempted to index a table that cannot be indexed with secret keys` right after "You leave the group"). `UnitClass` returned a secret class file and `CLASS_FILES[class]` indexed with it.

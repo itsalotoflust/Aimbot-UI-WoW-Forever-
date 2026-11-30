@@ -1057,6 +1057,38 @@ function Page:Finish()
     self:Open(first)
 end
 
+-- Section title lines: an accent-coloured line from the end of a section's title (or its grey
+-- description in the Sharp style) to the right edge, like a divider on the title row.
+-- Switched live with the window setting sectionLines.
+UI._sectionLineCards = UI._sectionLineCards or {}
+
+local function LayoutSectionLine(card)
+    local line = card.titleLine
+    if not line then return end
+    local on = W().sectionLines ~= false
+    if card.classicDivider then card.classicDivider:SetShown(not on) end
+    if card.lineAfterDesc and card.descText then
+        -- Sharp: the description sits after the title; give it what it needs (never past the fold
+        -- button), and the line gets the rest
+        local f = card.frame
+        local fw = f:GetWidth() or 0
+        local tw = card.titleText and card.titleText:GetStringWidth() or 0
+        local avail = fw - 14 - tw - 10 - (SHARP_BAR_H + 4) - 8
+        local want = card.descText:GetStringWidth() or 0
+        local room = on and (avail - 30) or avail
+        local dw = math.max(1, math.min(want, room))
+        card.descText:SetWidth(dw)
+        line:SetShown(on and avail - dw >= 30)
+    else
+        line:SetShown(on)
+    end
+end
+UI._LayoutSectionLine = LayoutSectionLine
+
+function UI.ApplySectionLines()
+    for _, card in ipairs(UI._sectionLineCards) do LayoutSectionLine(card) end
+end
+
 function Page:Section(title, desc, opts)
     local f = CreateFrame("Frame", nil, self.child)
     local bg = f:CreateTexture(nil, "BACKGROUND")
@@ -1109,13 +1141,26 @@ function Page:Section(title, desc, opts)
         foldHl:SetAllPoints()
         foldHl:SetColorTexture(1, 1, 1, 0.06)
         card.fold, card.foldText = fold, foldTx
+        local line = f:CreateTexture(nil, "ARTWORK")
+        line:SetHeight(1)
+        UI.Accent(line, 0.55)
         if type(desc) == "string" and desc ~= "" then
             local d = UI.Text(f, desc, -2, 0.62, 0.62, 0.67)
             d:SetPoint("LEFT", fs, "RIGHT", 10, 0)
-            d:SetPoint("RIGHT", fold, "LEFT", -6, 0)
+            d:SetJustifyH("LEFT")
             d:SetWordWrap(false)
             card.descText = d
+            line:SetPoint("LEFT", d, "RIGHT", 10, 0)
+            card.lineAfterDesc = true
+            -- the description's width depends on the card's width: redo it when that changes
+            f:HookScript("OnSizeChanged", function() LayoutSectionLine(card) end)
+        else
+            line:SetPoint("LEFT", fs, "RIGHT", 10, 0)
         end
+        line:SetPoint("RIGHT", fold, "LEFT", -8, 0)
+        card.titleLine = line
+        table.insert(UI._sectionLineCards, card)
+        LayoutSectionLine(card)
     elseif title then
         local dot = UI.Round(f, "ARTWORK", 7)
         dot:SetPoint("TOPLEFT", f, "TOPLEFT", 16, -17)
@@ -1124,7 +1169,7 @@ function Page:Section(title, desc, opts)
         fs:SetPoint("LEFT", dot, "RIGHT", 9, 0)
         card.titleText = fs
         if UI.classic then
-            -- Blizzard-style divider under the title
+            -- Blizzard-style divider under the title (shown when the title line is off)
             local div = f:CreateTexture(nil, "ARTWORK")
             div:SetPoint("TOPLEFT", f, "TOPLEFT", 10, -26)
             div:SetPoint("TOPRIGHT", f, "TOPRIGHT", -10, -26)
@@ -1132,7 +1177,21 @@ function Page:Section(title, desc, opts)
             if not Art(div, "Interface\\Common\\UI-TooltipDivider-Transparent", GOLD[1], GOLD[2], GOLD[3], 0.25) then
                 div:SetHeight(1)
             end
+            card.classicDivider = div
         end
+        -- line from the end of the title to the right edge
+        local line = f:CreateTexture(nil, "ARTWORK")
+        line:SetHeight(1)
+        line:SetPoint("LEFT", fs, "RIGHT", 10, 0)
+        line:SetPoint("RIGHT", f, "TOPRIGHT", -16, -20.5)   -- same height as the title (dot centre)
+        if UI.classic then
+            line:SetColorTexture(GOLD[1], GOLD[2], GOLD[3], 0.45)
+        else
+            UI.Accent(line, 0.55)
+        end
+        card.titleLine = line
+        table.insert(UI._sectionLineCards, card)
+        LayoutSectionLine(card)
         if type(desc) == "string" and desc ~= "" then
             local d = UI.Text(f, desc, -1, 0.62, 0.62, 0.67)
             d:SetPoint("TOPLEFT", f, "TOPLEFT", 32, UI.classic and -36 or -32)
@@ -2210,6 +2269,10 @@ local function BuildGeneral(page)
             W().sectionTabs = (v == "tabs")
             NS.Print("Sections: " .. (v == "tabs" and "tabs at the top" or "one long page") .. ". Press Reload now to apply.")
         end)
+    page:Check("Line after section titles",
+        function() return W().sectionLines ~= false end,
+        function(v) W().sectionLines = v and true or false; UI.ApplySectionLines() end,
+        "A thin line in the accent colour runs from each section's title to the right edge.")
     local styleNote = page:Note("")
     table.insert(page.refreshers, function()
         if W().skin ~= UI.builtSkin then

@@ -1,4 +1,4 @@
-AIMBOT UI  v2.37.1  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.37.2  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,12 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.37.2
+  - Settings window: a thin line now runs from each section's title to the right edge, in the
+    theme's accent colour (gold in the Classic style). In the Sharp style it follows the grey
+    description. Switch it off in General > Theme > "Line after section titles" (takes effect
+    at once). /reload is enough.
 
 NEW IN 2.37.1
   - Fixed "error in Lorti Style: portraits ... attempted to index a table that cannot be indexed
