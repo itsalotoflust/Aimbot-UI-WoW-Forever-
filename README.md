@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.37.3**
+**Current version: 2.37.4**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.37.4
+
+- **Proc Glow:** fixed an error that fired every frame in combat ("calling 'SetAlpha' on bad self"), which also fed BugGrabber's "too many errors" message. `/reload` is enough.
 
 ## What's new in 2.37.3
 

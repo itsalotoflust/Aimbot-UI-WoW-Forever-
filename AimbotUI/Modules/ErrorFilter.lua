@@ -129,6 +129,13 @@ end
 function M:Diagnose()
     local P = NS.Print
     local st = M.stats
+    -- check right now, not just what happened at login
+    local okG, cur = pcall(geterrorhandler)
+    local frontNow = okG and cur == ours
+    if not frontNow and st.installed then
+        st.installed = false
+        st.lostTo = "another addon took the error handler back after Aimbot UI stepped in front"
+    end
     if st.installed then
         P("  in front of the error handler: |cff55ff55yes|r" .. (st.installs > 1 and ("  (stepped back in " .. (st.installs - 1) .. "x)") or ""))
     else

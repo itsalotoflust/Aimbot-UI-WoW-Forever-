@@ -1,4 +1,4 @@
-AIMBOT UI  v2.37.3  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.37.4  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,15 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.37.4
+  - Proc Glow: fixed an error that fired every frame in combat (thousands of times a fight):
+    "ProcGlow.lua: calling 'SetAlpha' on bad self (Attempt to access forbidden object ...)".
+    The game locks the buff-proc glows in combat and Proc Glow kept touching them. Now they are
+    only set up out of combat; the ring still animates (the game plays it). "Only while in
+    combat" now applies to unlocked abilities (Overpower, Revenge...) only.
+  - Error Filter: /aimbot diag checks right now whether it is still in front of the error
+    handler. /reload is enough.
 
 NEW IN 2.37.3
   - Settings window: the side menu no longer jumps back to the top when you click a category

@@ -357,18 +357,51 @@ local function EnsureContainer()
     return f
 end
 
+-- The game locks ("forbids") its aura-container slots for addon code at times, in combat above
+-- all; any call on them then errors (2.37.x: "calling 'SetAlpha' on bad self (Attempt to access
+-- forbidden object ...)", thousands of times a fight). So slots are only touched out of combat,
+-- only when not forbidden, and never from the per-frame driver.
+local function SlotUsable(sl)
+    if InCombat() then return false end
+    local f = sl and sl.frame
+    if not f then return false end
+    if f.IsForbidden then
+        local ok, forbidden = pcall(f.IsForbidden, f)
+        if not ok or IsSecret(forbidden) or forbidden then return false end
+    end
+    return true
+end
+M._SlotUsable = SlotUsable
+
+-- the fixed look of a slot's glow (set once; the game shows / hides the slot and animates the ring)
+local function SlotAlpha(d)
+    local s = S()
+    local st = Style()
+    local a = s.opacity or 1
+    d.loop:SetAlpha(st == "retail" and a or 0)
+    d.ants:SetAlpha(0)
+    d.flash:SetAlpha(0)
+    d.soft:SetAlpha(st == "simple" and a or 0)
+    for i = 1, 4 do d.edges[i]:SetAlpha(st == "simple" and math.min(1, a + 0.25) or 0) end
+    d.key:SetAlpha(1)
+end
+
 local function PlaceSlot(sl)
     local f = sl.frame
-    if not f or InCombat() then return end
+    if not SlotUsable(sl) then return end
     pcall(f.ClearAllPoints, f)
     pcall(f.SetAllPoints, f, sl.btn)
     pcall(f.EnableMouse, f, false)
-    if sl.decor then StyleDecor(sl.decor, sl.btn) end
+    if sl.decor then
+        local ok = pcall(StyleDecor, sl.decor, sl.btn)
+        if ok then pcall(SlotAlpha, sl.decor) end
+    end
     sl.placed = true
 end
 
 local function SetSlotEnabled(sl, on)
     if sl.enabled == on or InCombat() then return end
+    if sl.frame and not SlotUsable(sl) then return end
     if container and container.SetAuraSlotEnabled then
         local ok = pcall(container.SetAuraSlotEnabled, container, sl.key, on)
         if ok then sl.enabled = on end
@@ -633,7 +666,7 @@ local function Refresh()
                 if okP and not IsSecret(playing) and not playing then pcall(d.ag.Play, d.ag) end
             end
         end
-        for _, sl in pairs(slots) do KeepPlaying(sl.decor) end
+        for _, sl in pairs(slots) do if SlotUsable(sl) then KeepPlaying(sl.decor) end end
         for _, d in pairs(own) do KeepPlaying(d) end
     end
     -- slots that went stale in combat get switched off once it's over
@@ -734,9 +767,7 @@ driver:SetScript("OnUpdate", function()
     local loopUV = (st == "retail") and LoopUV(now) or nil
     local antsUV = AntsUV(now)
     local combatGate = (not s.onlyCombat) or InCombat() or testUntil > now
-    for _, sl in pairs(slots) do
-        if sl.decor then Animate(sl.decor, s.enabled and sl.valid and combatGate, a, now, st, loopUV, antsUV) end
-    end
+    -- buff-proc slots are never touched here (see SlotUsable); only our own frames animate
     for btn in pairs(ownLit) do
         Animate(own[btn], combatGate, a, now, st, loopUV, antsUV)
     end
@@ -767,7 +798,7 @@ end
 
 function M:Apply()
     BuildIndex()
-    for _, sl in pairs(slots) do sl.placed = false; if sl.decor then StyleDecor(sl.decor, sl.btn) end end
+    for _, sl in pairs(slots) do sl.placed = false; if SlotUsable(sl) then PlaceSlot(sl) end end
     for btn, d in pairs(own) do StyleDecor(d, btn) end
     RefreshSoon()
 end
@@ -885,7 +916,7 @@ end
 -- Settings page
 ----------------------------------------------------------------------
 local function Changed()
-    for _, sl in pairs(slots) do sl.placed = false; if sl.decor then StyleDecor(sl.decor, sl.btn) end end
+    for _, sl in pairs(slots) do sl.placed = false; if SlotUsable(sl) then PlaceSlot(sl) end end
     for btn, d in pairs(own) do StyleDecor(d, btn) end
     RefreshSoon()
 end
@@ -911,7 +942,8 @@ function M.Build(page)
     g, s = Bind("hideOnCD")
     page:Check("No glow on an unlocked ability while it is on cooldown", g, s)
     g, s = Bind("onlyCombat")
-    page:Check("Only while in combat", g, s)
+    page:Check("Only while in combat (unlocked abilities)", g, s,
+        "Buff-proc glows can't be switched on and off at the start of a fight: the game locks them then.")
     g, s = Bind("thirdParty")
     page:Check("Bartender4, Dominos and ElvUI buttons", g, s)
 

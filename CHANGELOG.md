@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.37.4
+
+- **Proc Glow fix: forbidden slot access in combat.** BugGrabber log: `ProcGlow.lua:675: calling 'SetAlpha' on bad self (Attempt to access forbidden object from code tainted by an AddOn)` x15387 in one session (the animation driver set alphas on aura-container slot textures every frame; the client forbids those objects in combat), feeding BugGrabber's "too many errors" stop.
+  - `SlotUsable(sl)`: out of combat and `IsForbidden()` false. Slots are placed / styled / enabled / re-started only then; their look (`SlotAlpha`) is set once there; the per-frame driver no longer touches slots (only our own frames). Settings changes in combat re-place slots after combat. `onlyCombat` now applies to our own frames (unlocked abilities) only.
+  - Tests: mock slot frames and everything on them error on any call while forbidden; driver, events, Apply and settings changes in combat run clean; look set again after combat; forbidden out of combat left alone. 163 checks; fail on 2.37.3 with the client's message.
+- **Error Filter diag** checks live whether the filter is still in front of the error handler.
+
 ## 2.37.3
 
 - **Settings window: side menu keeps its scroll position.** `SelectTab` and the + / - dropdown toggle called `UI.LayoutSidebar(true)`, which reset the scroll to 0 on every click.
