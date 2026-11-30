@@ -27,3 +27,9 @@ Spell Coefficients data: the spell power coefficients for Mage spells come from 
 client (beta build 1.60.1) as published by RankedBoost (rankedboost.com/world-of-warcraft/forever).
 The Ice Lance value (~0.10) is the estimate fitted from beta combat logs by the ElliotWood/Forever
 simulator project. Only the numbers were used; the tooltip code is new.
+
+SpellActivationOverlay by ennvina (MIT license) - the Proc Glow tab. The list of which buff lights
+which spell on Forever (Data\ProcData.lua) is taken from that addon's per-class data, and the idea
+of drawing proc art through the game's aura container (so it works while Forever hides buffs from
+addons in combat) was learned from how it draws its spell alerts. The Proc Glow code is new; see
+Data\LICENSE-SpellActivationOverlay.txt.

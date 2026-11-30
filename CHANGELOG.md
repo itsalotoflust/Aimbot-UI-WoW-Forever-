@@ -2,6 +2,18 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.36.0
+
+- **New module: Proc Glow** (`Modules/ProcGlow.lua` + `Modules/ProcGlow.xml`, data `Data/ProcData.lua`, key `procs`, Combat group; three new files in the TOC after `FrameStyle.lua`: needs a full game restart).
+  - **Buff procs** go through the game's aura container: `CreateFrame("AuraContainer", ..., "CustomAuraContainerTemplate")` (after loading `Blizzard_AuraContainer`), `SetUnit("player")`, one `AddAuraSlot(key, "HELPFUL", { templateNames = {"AimbotUIProcSlotTemplate"}, candidateFilters = { includeSpellIDs = ... } })` per action button holding a spell that a buff lights, anchored over the button. The game shows the slot only while one of those buffs is on the player, so it works while Forever keeps the buffs secret in combat; our code never reads them. Technique learned from SpellActivationOverlay's spell alerts (MIT).
+  - Data: 75 buff -> spells entries for every class (`NS.ProcData`), generated from SpellActivationOverlay's Forever glow list (only entries it switches on, no stack-count or "buff missing" rules; Fulmination and the fake Freeze ID left out), plus Forever's Fingers of Frost (400670) -> Ice Lance 30455 / Deep Freeze 44572. Spells matched by name (every rank; macros through `NS.SpellForAction`). Own rules `BuffID[, BuffID] > Spell name` (`rules = { {ids, spell} }`).
+  - **Unlocked abilities** (Overpower, Revenge, Riposte, Counterattack, Mongoose Bite, Victory Rush; optional `execute`: Execute, Hammer of Wrath, Kill Shot) use `C_Spell.IsSpellUsable` (readable in combat, as SpellActivationOverlay uses it) on our own child frame; `hideOnCD`.
+  - Combat safety: slots are made, moved and switched (`SetAuraSlotEnabled`) only out of combat; a slot whose button changed spell mid-fight is made see-through by the pulse driver and switched off after `PLAYER_REGEN_ENABLED`; new buttons get their slot then.
+  - Look: soft `squareglow` + 4-edge border + coloured keybind copy (own font string anchored to the HotKey; the game's HotKey is not touched; hidden keybinds stay hidden), shared pulse driver, custom / class colour, opacity, `onlyCombat`, third-party bar names.
+  - Test menu entry; `/aimbot diag`: class rule count, container ready / why not, slot errors, slots in use per button (shown / hidden / secret), unlocked abilities lit.
+  - Credits: SpellActivationOverlay (MIT) in CREDITS.txt with `Data/LICENSE-SpellActivationOverlay.txt`. ProcGlows (All Rights Reserved) was not read.
+  - Offline tests: 124 checks (data shape, container set-up, slot per button with both Fingers of Frost IDs, macros, keybind copy, no protected calls in combat, stale slot switched off after combat, unlocked abilities + cooldown + secrets, own rules, test, disable, missing container, diag, page).
+
 ## 2.35.1
 
 - **Proc Glow removed** at the user's request. `Modules/ProcGlow.lua` deleted and taken out of the TOC; README module table entry removed. No other module referenced it. Leftover `AimbotUIDB` settings under `mod.procglow` are unused and harmless. Needs a full game restart (TOC changed).

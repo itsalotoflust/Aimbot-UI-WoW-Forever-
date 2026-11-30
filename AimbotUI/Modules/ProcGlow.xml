@@ -1,0 +1,5 @@
+<Ui xmlns="http://www.blizzard.com/wow/ui/">
+	<!-- Empty frame the game's aura container builds one of per proc slot. Proc Glow adds its own
+	     glow textures in Lua; the game decides when the frame shows (only while the buff is on you). -->
+	<Frame name="AimbotUIProcSlotTemplate" virtual="true"/>
+</Ui>

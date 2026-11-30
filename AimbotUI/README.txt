@@ -1,4 +1,4 @@
-AIMBOT UI  v2.35.1  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.36.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,26 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.36.0
+  - NEW: Proc Glow (Combat tab), rebuilt from scratch. Your action buttons light up while a spell
+    has a proc, and the keybind text lights up with them. Needs a full game restart (new files).
+    * Buff procs for every class: Fingers of Frost / Brain Freeze / Hot Streak / Missile Barrage
+      (Mage), Shadow Trance / Backlash / Molten Core / Decimation (Warlock), The Art of War /
+      Infusion of Light (Paladin), Sudden Death / Bloodsurge / Sword and Board (Warrior), Lock and
+      Load (Hunter), Surge of Light (Priest), Predator's Swiftness and more.
+    * Works in combat. Forever hides these buffs from addons in combat (that's why the buttons
+      never lit before, with any addon); the glow now lives in the game's own aura display, which
+      the game shows only while the buff is on you.
+    * Abilities that unlock: Overpower, Revenge, Riposte, Counterattack, Mongoose Bite, Victory
+      Rush. Optional, off by default: Execute, Hammer of Wrath, Kill Shot.
+    * Your own rules:  BuffID > Spell name  (e.g. 12536 > Arcane Missiles).
+    * Look: soft glow, border, keybind colour, custom or class colour, opacity, pulse.
+    * If you move spells around your bars during a fight, the new buttons get their glow when
+      the fight ends.
+    * Test: Test... > Proc Glow. /aimbot diag shows what it set up and whether the game's aura
+      display is available.
+    * Buff -> spell data from SpellActivationOverlay by ennvina (MIT), credited in CREDITS.txt.
 
 NEW IN 2.35.1
   - Proc Glow removed. The module from 2.35.0 is gone from the addon and its settings tab.
