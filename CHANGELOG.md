@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.37.5
+
+- **Window title gradient** (window setting `titleGradient`, default `"theme"`; General > Theme > "Window title", applied live through `UI.ApplyStyle` -> `UI.PaintTitle`).
+  - `UI.GradientText(text, c1, c2)`: each letter gets its own `|cffRRGGBB` colour along the gradient (spaces plain). `UI.TitleColors(mode)`: presets `purple` (0.80,0.36,1 -> 0.36,0.58,1), `fire`, `ice`, `gold`, or `theme`: the accent made vivid (saturation >= 0.75, value >= 0.95) to a brighter neighbour 40 degrees round the colour wheel.
+  - Title gets the window font 2 px larger with `THICKOUTLINE` and a soft shadow; base colour white. `off` keeps the old one-colour title (own title colour / Classic gold); picking an own title colour switches to `off`.
+  - Tests: `test_titlegradient.lua` (gradient string, theme / preset colours, title built in the window with codes + outline, Plain, own colour, live preset). 14 checks; fails on 2.37.4.
+
 ## 2.37.4
 
 - **Proc Glow fix: forbidden slot access in combat.** BugGrabber log: `ProcGlow.lua:675: calling 'SetAlpha' on bad self (Attempt to access forbidden object from code tainted by an AddOn)` x15387 in one session (the animation driver set alphas on aura-container slot textures every frame; the client forbids those objects in combat), feeding BugGrabber's "too many errors" stop.

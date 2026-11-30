@@ -1918,6 +1918,99 @@ function UI.RefreshAll()
     RefreshTabDots()
 end
 
+----------------------------------------------------------------------
+-- Window title in a colour gradient (each letter its own colour), larger, with a thick outline
+----------------------------------------------------------------------
+local TITLE_GRADIENTS = {
+    purple = { { 0.80, 0.36, 1.00 }, { 0.36, 0.58, 1.00 } },   -- purple to blue
+    fire   = { { 1.00, 0.22, 0.22 }, { 1.00, 0.74, 0.18 } },   -- red to gold
+    ice    = { { 0.35, 0.90, 1.00 }, { 0.62, 0.42, 1.00 } },   -- cyan to violet
+    gold   = { { 1.00, 0.86, 0.30 }, { 1.00, 0.55, 0.10 } },   -- light gold to orange
+}
+UI.TITLE_GRADIENTS = TITLE_GRADIENTS
+
+local function RGBtoHSV(r, g, b)
+    local mx, mn = math.max(r, g, b), math.min(r, g, b)
+    local d = mx - mn
+    local h = 0
+    if d > 0 then
+        if mx == r then h = ((g - b) / d) % 6
+        elseif mx == g then h = (b - r) / d + 2
+        else h = (r - g) / d + 4 end
+        h = h * 60
+    end
+    return h, (mx > 0) and d / mx or 0, mx
+end
+local function HSVtoRGB(h, s, v)
+    h = h % 360
+    local c = v * s
+    local x = c * (1 - math.abs((h / 60) % 2 - 1))
+    local m = v - c
+    local r, g, b
+    if h < 60 then r, g, b = c, x, 0 elseif h < 120 then r, g, b = x, c, 0
+    elseif h < 180 then r, g, b = 0, c, x elseif h < 240 then r, g, b = 0, x, c
+    elseif h < 300 then r, g, b = x, 0, c else r, g, b = c, 0, x end
+    return r + m, g + m, b + m
+end
+
+-- the two colours for the gradient: a preset, or the theme's accent and a brighter neighbour
+function UI.TitleColors(mode)
+    mode = mode or (NS.db and W().titleGradient) or "theme"
+    if TITLE_GRADIENTS[mode] then return TITLE_GRADIENTS[mode][1], TITLE_GRADIENTS[mode][2] end
+    local a = (NS.db and W().accent) or { 0.30, 0.70, 1.00 }
+    local h, sat, v = RGBtoHSV(a[1], a[2], a[3])
+    sat, v = math.max(sat, 0.75), math.max(v, 0.95)
+    local r1, g1, b1 = HSVtoRGB(h, sat, v)
+    local r2, g2, b2 = HSVtoRGB(h + 40, math.max(0.55, sat - 0.1), 1)
+    return { r1, g1, b1 }, { r2, g2, b2 }
+end
+
+-- "Aimbot UI" -> each letter coloured along the gradient (spaces left plain)
+function UI.GradientText(text, c1, c2)
+    local n = #text
+    local out = {}
+    for i = 1, n do
+        local ch = text:sub(i, i)
+        if ch == " " then
+            out[#out + 1] = ch
+        else
+            local t = (n > 1) and (i - 1) / (n - 1) or 0
+            local r = c1[1] + (c2[1] - c1[1]) * t
+            local g = c1[2] + (c2[2] - c1[2]) * t
+            local b = c1[3] + (c2[3] - c1[3]) * t
+            out[#out + 1] = string.format("|cff%02x%02x%02x%s|r",
+                math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5), ch)
+        end
+    end
+    return table.concat(out)
+end
+
+function UI.PaintTitle()
+    local title = UI._title
+    if not title then return end
+    local w = W()
+    local name = UI._titleName or "Aimbot UI"
+    local mode = w.titleGradient or "theme"
+    local base = (w.fontSize or 12) + (UI.sharp and 5 or 3)
+    if mode == "off" then
+        title:SetText(name)
+        SetFontSafe(title, base)
+        local tc = w.titleColorOn and w.titleColor or (UI.classic and GOLD) or { 1, 1, 1 }
+        title:SetTextColor(tc[1], tc[2], tc[3])
+        return
+    end
+    local c1, c2 = UI.TitleColors(mode)
+    title:SetTextColor(1, 1, 1)
+    title:SetText(UI.GradientText(name, c1, c2))
+    -- a bit bigger and outlined so the colours stand out like a logo
+    local ok = pcall(title.SetFont, title, Font(), base + 2, "THICKOUTLINE")
+    if not ok then pcall(title.SetFont, title, FONT, base + 2, "THICKOUTLINE") end
+    if title.SetShadowOffset then
+        pcall(title.SetShadowOffset, title, 1, -1)
+        pcall(title.SetShadowColor, title, 0, 0, 0, 0.9)
+    end
+end
+
 function UI.ApplyStyle()
     if not win then return end
     local w = W()
@@ -1958,10 +2051,7 @@ function UI.ApplyStyle()
     RestyleAccents()
     RestyleTexts()
     -- title bar: title colour, version text, accent mark and line
-    if UI._title then
-        local tc = w.titleColorOn and w.titleColor or (UI.classic and GOLD) or { 1, 1, 1 }
-        UI._title:SetTextColor(tc[1], tc[2], tc[3])
-    end
+    if UI._title then UI.PaintTitle() end
     if UI._ver then UI._ver:SetShown(w.showVersion ~= false) end
     if UI.sharp and UI._logo then
         -- "Show the coloured mark before the title" shows or hides the logo in this style
@@ -2361,11 +2451,21 @@ local function BuildGeneral(page)
         function() return W().accent[4] or 1 end,
         function(v) W().accent[4] = v; UI.ApplyStyle() end,
         function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end)
-    page:Check("Use my own title colour", function() return W().titleColorOn end,
-        function(v) W().titleColorOn = v; UI.ApplyStyle() end)
+    page:Cycle("Window title", {
+            { "theme", "Gradient in my theme's colours" },
+            { "purple", "Gradient: purple to blue" },
+            { "fire", "Gradient: red to gold" },
+            { "ice", "Gradient: cyan to violet" },
+            { "gold", "Gradient: gold to orange" },
+            { "off", "Plain (one colour)" },
+        },
+        function() return W().titleGradient or "theme" end,
+        function(v) W().titleGradient = v; UI.ApplyStyle() end)
+    page:Check("Use my own title colour (with Plain)", function() return W().titleColorOn end,
+        function(v) W().titleColorOn = v; if v then W().titleGradient = "off" end; UI.ApplyStyle() end)
     page:Color("Title colour (\"AIMBOT UI\")",
         function() return W().titleColor end,
-        function(r, g, b) local c = W().titleColor; c[1], c[2], c[3] = r, g, b; W().titleColorOn = true; UI.ApplyStyle() end)
+        function(r, g, b) local c = W().titleColor; c[1], c[2], c[3] = r, g, b; W().titleColorOn = true; W().titleGradient = "off"; UI.ApplyStyle() end)
     page:Button("Reset all window colors", function()
         local cur = W().theme
         if cur == "custom" or not cur then cur = UI.classic and "c_stone" or "blue" end
@@ -2559,6 +2659,7 @@ local function Create()
     local ver = UI.Text(tb, "v" .. NS.version, -3, 0.62, 0.62, 0.67)
     ver:SetPoint("BOTTOMLEFT", title, "BOTTOMRIGHT", 8, 1)
     UI._title, UI._ver, UI._mark = title, ver, mark
+    UI._titleName = "AIMBOT UI"
     if UI.sharp then
         -- a small crosshair logo in front of a larger title; the version moves to the side menu
         mark:SetAlpha(0)
@@ -2574,6 +2675,7 @@ local function Create()
         UI.Accent(dot, 1)
         UI._logo, UI._logoHole, UI._logoParts = ring, hole, { ring, hole, dot }
         title:SetText("Aimbot UI")
+        UI._titleName = "Aimbot UI"
         SetFontSafe(title, (W().fontSize or 12) + 5)
         texts[title] = 5
         title:ClearAllPoints()

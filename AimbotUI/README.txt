@@ -1,4 +1,4 @@
-AIMBOT UI  v2.37.4  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.37.5  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,13 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.37.5
+  - Settings window: the "Aimbot UI" title is now a colour gradient across the letters,
+    a bit bigger and outlined, like a logo. General > Theme > "Window title" picks it:
+    your theme's colours (default), purple to blue, red to gold, cyan to violet, gold to
+    orange, or Plain (one colour; "Use my own title colour" works with Plain).
+    /reload is enough.
 
 NEW IN 2.37.4
   - Proc Glow: fixed an error that fired every frame in combat (thousands of times a fight):
