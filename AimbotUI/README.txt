@@ -1,4 +1,4 @@
-AIMBOT UI  v2.36.2  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.36.3  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,16 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.36.3
+  - Proc Glow: the real fix for the yellow pixel squares, and buff procs glow again.
+    2.36.1 hooked each glow so it could flash when the proc came up, and the game refuses to
+    show or hide a hooked glow for a hidden (secret) buff. Every glow failed to set up, and each
+    failed try left the whole sheet of ring pictures on the button: the yellow squares.
+    * Buff procs now show the retail proc ring (it does exist on Forever) without the flash.
+    * Abilities that unlock (Overpower, Revenge...) still flash.
+    * If the game ever refuses a glow again, nothing is left on the button and /aimbot diag says so.
+    /reload is enough (it also clears the squares).
 
 NEW IN 2.36.2
   - Proc Glow: fixed the dotted gold squares all over the action bars. This client has no

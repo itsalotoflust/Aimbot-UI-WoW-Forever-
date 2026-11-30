@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.36.3
+
+- **Proc Glow fix (from the user's diag):** `buff slots: 0 made`, `last slot error: Button:SetShown(): Cannot be called with secrets due to existing script handlers.` The 2.36.1 `OnShow` hook on each aura-container slot frame (for the flash) made the container's secret `SetShown` fail, so `AddAuraSlot` errored after `initializeFrame` had already built our textures: an orphan frame showing the whole ring atlas (the "yellow pixel squares"), recreated on every refresh. 2.36.2's "no ring art" reading was wrong: diag shows the atlas (252.5 x 303, i.e. 5 x 6 cells of 50.5 px).
+  - No script handlers on slot frames; buff procs get the ring without the flash (own frames still flash).
+  - Decor textures start at alpha 0, so only managed glows are ever visible; a refused slot hides what it built and sets `slotBroken` (no retries until reload; diag says so).
+  - Test mock container now drives slot visibility with a secret and errors on frames with scripts, like the client. 145 checks; the new ones fail on 2.36.2.
+
 ## 2.36.2
 
 - **Proc Glow fix:** in game the action bars showed smeared dotted squares. Cause: the retail ring atlas is missing on Forever, so `retail` fell back to `classic`, and Forever's `IconAlertAnts` file is not the old 256 px sheet of 48 px cells. Now `retail` without the atlas draws `simple`; `classic` is removed (old saves holding it draw `simple`); the flash uses our own `squareglow` instead of the `IconAlert` sheet. Tests: 141 checks (old `classic` saves never draw the ants, missing ring art detected, flash found by its own texture).

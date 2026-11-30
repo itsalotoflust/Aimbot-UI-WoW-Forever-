@@ -223,6 +223,10 @@ local function NewDecor(f)
     d.key:SetFont(STANDARD_TEXT_FONT, 12, "THICKOUTLINE")
     d.key:SetJustifyH("RIGHT")
     d.flashStart = nil
+    -- everything starts see-through; the animation driver shows a glow only once we manage it,
+    -- so a slot the game refused can never leave a stray picture behind
+    d.loop:SetAlpha(0); d.ants:SetAlpha(0); d.soft:SetAlpha(0); d.key:SetAlpha(0)
+    for i = 1, 4 do d.edges[i]:SetAlpha(0) end
     decors[#decors + 1] = d
     return d
 end
@@ -351,6 +355,7 @@ local function SetSlotEnabled(sl, on)
 end
 
 local function MakeSlot(key, btn, name, ids)
+    if M.stats.slotBroken then return nil end
     local c = EnsureContainer()
     if not c or InCombat() then return nil end
     local sl = { key = key, btn = btn, name = name, enabled = true, valid = true }
@@ -361,9 +366,9 @@ local function MakeSlot(key, btn, name, ids)
         initializeFrame = function(f)
             sl.frame = f
             if not sl.decor then sl.decor = NewDecor(f) end
-            local d = sl.decor
-            -- the game shows the slot when the buff comes up: start the flash then
-            pcall(f.HookScript, f, "OnShow", function() d.flashStart = GetTime() end)
+            -- no scripts on this frame: the game shows / hides it with a secret value, which it
+            -- refuses on frames that have script handlers (2.36.1: "Cannot be called with secrets
+            -- due to existing script handlers"). So buff procs get the ring without the flash.
             PlaceSlot(sl)
         end,
         candidateFilters = { includeSpellIDs = include },
@@ -373,13 +378,16 @@ local function MakeSlot(key, btn, name, ids)
     local ok, f = pcall(c.AddAuraSlot, c, key, "HELPFUL", opts)
     if not ok then
         M.stats.slotFail = tostring(f)
+        M.stats.slotBroken = true          -- don't retry on every bar update; /reload tries again
+        if sl.decor then
+            sl.decor.loop:Hide(); sl.decor.ants:Hide(); sl.decor.soft:Hide(); sl.decor.flash:Hide(); sl.decor.key:Hide()
+            for i = 1, 4 do sl.decor.edges[i]:Hide() end
+        end
         return nil
     end
     if f and not sl.frame then
         sl.frame = f
         sl.decor = sl.decor or NewDecor(f)
-        local d = sl.decor
-        pcall(f.HookScript, f, "OnShow", function() d.flashStart = GetTime() end)
         PlaceSlot(sl)
     end
     M.stats.slotsMade = M.stats.slotsMade + 1
@@ -711,7 +719,10 @@ function M:Diagnose()
     local art = LoopArt()
     P("  style: " .. Style() .. ((S().style == "retail" and not art) and "  (retail ring art not found on this client, using simple)" or "")
         .. (art and string.format("  [ring art %sx%s]", tostring(art.w), tostring(art.h)) or ""))
-    if M.stats.slotFail then P("  |cffff5555last slot error:|r " .. M.stats.slotFail) end
+    if M.stats.slotFail then
+        P("  |cffff5555last slot error:|r " .. M.stats.slotFail
+            .. (M.stats.slotBroken and "  (stopped trying until /reload)" or ""))
+    end
     local list = {}
     for _, sl in pairs(slots) do
         local shown = "?"
@@ -836,7 +847,8 @@ function M.Build(page)
         { "simple", "Simple glow and border" },
     }, g, s)
     g, s = Bind("flash")
-    page:Check("Flash when a proc comes up", g, s)
+    page:Check("Flash when an ability unlocks (Overpower, Revenge...)", g, s,
+        "Buff procs show the ring without the flash: the game won't let a buff-proc glow run code when it appears.")
     g, s = Bind("size")
     page:Slider("Ring size", 0.6, 1.6, 0.05, g, s, function(v) return string.format("%d%%", math.floor(v * 100 + 0.5)) end)
     g, s = Bind("tint")
