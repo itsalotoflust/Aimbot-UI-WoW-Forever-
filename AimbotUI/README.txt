@@ -1,4 +1,4 @@
-AIMBOT UI  v2.37.2  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.37.3  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,12 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.37.3
+  - Settings window: the side menu no longer jumps back to the top when you click a category
+    or open / close a category's sub-menu. It only scrolls when the category you picked is out
+    of sight (for example picked from the search results), and then just far enough to show
+    it. Leaving a search puts the menu back where it was. /reload is enough.
 
 NEW IN 2.37.2
   - Settings window: a thin line now runs from each section's title to the right edge, in the

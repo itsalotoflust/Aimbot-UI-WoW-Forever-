@@ -2022,7 +2022,9 @@ local function SelectTab(key)
         pcall(UI._resetBtn.SetAlpha, UI._resetBtn, mod and 1 or 0.4)
         pcall(UI._resetBtn.SetEnabled, UI._resetBtn, mod and true or false)
     end
-    if UI.LayoutSidebar then UI.LayoutSidebar(true) end
+    -- keep the side menu where it is (2.37.3: it used to jump to the top on every click); it only
+    -- scrolls if the picked tab is out of sight (e.g. picked from the search results)
+    if UI.LayoutSidebar then UI.LayoutSidebar(false, true) end
     RefreshTabDots()
     for _, t in pairs(tabs) do
         if t.PaintPill and not t.module then t.PaintPill() end
@@ -2622,6 +2624,7 @@ local function Create()
 
     -- The side menu scrolls, because an open dropdown can be taller than the window.
     local sideScroll = CreateFrame("ScrollFrame", nil, sidebar)
+    UI._sideScroll = sideScroll
     sideScroll:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, -40)
     sideScroll:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", -1, UI.sharp and 24 or 0)
     if UI.sharp then
@@ -2685,11 +2688,13 @@ local function Create()
         return (q:gsub("^%s+", ""):gsub("%s+$", ""))
     end
 
+    local menuScrollBeforeSearch = 0
     local function LeaveSearch()
         resultsChild:Hide()
         sideChild:Show()
         sideScroll:SetScrollChild(sideChild)
-        UI.LayoutSidebar(true)
+        pcall(sideScroll.SetVerticalScroll, sideScroll, menuScrollBeforeSearch)
+        UI.LayoutSidebar()          -- keeps that position (clamped to the menu's length)
     end
 
     -- Finds settings. Every word typed must appear in the setting's name, its area or its tab.
@@ -2803,6 +2808,10 @@ local function Create()
 
     local function ShowResults(list)
         searchResults = list
+        if sideChild:IsShown() then
+            local okS, v = pcall(sideScroll.GetVerticalScroll, sideScroll)
+            menuScrollBeforeSearch = (okS and type(v) == "number") and v or 0
+        end
         sideChild:Hide()
         resultsChild:Show()
         sideScroll:SetScrollChild(resultsChild)
@@ -3036,7 +3045,9 @@ local function Create()
     local SUB_H = 26
 
     -- Places every group label, tab and (for the open tab) its dropdown rows.
-    function UI.LayoutSidebar(resetScroll)
+    -- resetScroll: jump to the top. keepInView: if the open tab's button is out of sight, scroll
+    -- just enough to show it. Otherwise the menu stays where it is (clamped to its new length).
+    function UI.LayoutSidebar(resetScroll, keepInView)
         local y = -10
         for _, e in ipairs(sideEntries) do
             if e.group then
@@ -3054,7 +3065,9 @@ local function Create()
                 t.btn:ClearAllPoints()
                 t.btn:SetPoint("TOPLEFT", sideChild, "TOPLEFT", UI.sharp and 8 or 6, y)
                 t.btn:SetPoint("TOPRIGHT", sideChild, "TOPRIGHT", UI.sharp and -9 or -7, y)
+                t.sideTop = -y
                 y = y - (UI.sharp and 28 or 30)
+                t.sideBottom = -y
                 if t.arrow then t.arrow:SetText(t.expanded and "-" or "+") end
                 for i, sub in ipairs(t.subs or {}) do
                     if t.expanded then
@@ -3073,8 +3086,26 @@ local function Create()
                 if t.expanded and t.subs and #t.subs > 0 then y = y - 4 end
             end
         end
-        sideChild:SetHeight(-y + 10)
-        if resetScroll then sideScroll:SetVerticalScroll(0) end
+        local total = -y + 10
+        sideChild:SetHeight(total)
+        if not sideChild:IsShown() then return end          -- search results are showing
+        if resetScroll then sideScroll:SetVerticalScroll(0); return end
+        local okH, viewH = pcall(sideScroll.GetHeight, sideScroll)
+        viewH = (okH and type(viewH) == "number") and viewH or 0
+        local okS, cur = pcall(sideScroll.GetVerticalScroll, sideScroll)
+        cur = (okS and type(cur) == "number") and cur or 0
+        if keepInView and viewH > 0 then
+            local t = tabs[currentTab]
+            if t and t.sideTop then
+                if t.sideTop < cur then
+                    cur = t.sideTop - 6
+                elseif t.sideBottom > cur + viewH then
+                    cur = t.sideBottom - viewH + 6
+                end
+            end
+        end
+        local range = math.max(0, total - viewH)
+        sideScroll:SetVerticalScroll(math.max(0, math.min(range, cur)))
     end
 
     local function NewTab(key, label, buildFn, mod)
@@ -3164,7 +3195,7 @@ local function Create()
             if currentTab == key and t and t.page.menuMode then
                 -- already here: the + / - opens and closes its dropdown
                 t.expanded = not t.expanded
-                UI.LayoutSidebar(true)
+                UI.LayoutSidebar()
             else
                 SelectTab(key)
             end

@@ -2,6 +2,12 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.37.3
+
+- **Settings window: side menu keeps its scroll position.** `SelectTab` and the + / - dropdown toggle called `UI.LayoutSidebar(true)`, which reset the scroll to 0 on every click.
+  - `UI.LayoutSidebar(resetScroll, keepInView)`: records each tab button's position (`sideTop` / `sideBottom`); without `resetScroll` it keeps the current scroll, clamped to the menu's new length; with `keepInView` (used by `SelectTab`) it scrolls only if the open tab's button is outside the visible part, just enough to show it. Dropdown toggle and `Page:Open` keep the position. Search remembers the menu's scroll and restores it when the search is left.
+  - `UI._sideScroll` exposed for tests. New `test_sidebarscroll.lua` (whole window built with mock frames, 40 modules: visible pick keeps position, off-screen below / above scrolled into view, dropdown keeps position, clamp). Fails on 2.37.2 (scroll went to 0).
+
 ## 2.37.2
 
 - **Settings window: line after section titles** (window setting `sectionLines`, default on; General > Theme > "Line after section titles", applied live through `UI.ApplySectionLines`).
