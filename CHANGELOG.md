@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.36.4
+
+- **Proc Glow ring animation is played by the game:** the ring texture uses `SetAtlas("UI-HUD-ActionBar-Proc-Loop-Flipbook")` with a looping `FlipBook` animation (6 rows, 5 columns, 30 frames, 1 s) started once when the glow is built (SpellActivationOverlay starts its aura-button animations the same way). In game the driver-stepped ring sometimes stood still in combat. The driver now only sets alpha for it; frame stepping stays as a fallback when FlipBook animations can't be made. Out of combat a stopped animation is re-started. Diag says which way the ring is animated.
+- Tests: 149 checks (atlas + looping FlipBook 6 x 5 x 30 playing, driver leaves the frames alone, re-start only out of combat, fallback stepping inside the atlas cell; driver lookup in the tests made deterministic).
+
 ## 2.36.3
 
 - **Proc Glow fix (from the user's diag):** `buff slots: 0 made`, `last slot error: Button:SetShown(): Cannot be called with secrets due to existing script handlers.` The 2.36.1 `OnShow` hook on each aura-container slot frame (for the flash) made the container's secret `SetShown` fail, so `AddAuraSlot` errored after `initializeFrame` had already built our textures: an orphan frame showing the whole ring atlas (the "yellow pixel squares"), recreated on every refresh. 2.36.2's "no ring art" reading was wrong: diag shows the atlas (252.5 x 303, i.e. 5 x 6 cells of 50.5 px).

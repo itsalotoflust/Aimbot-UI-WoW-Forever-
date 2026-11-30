@@ -213,6 +213,25 @@ local function NewDecor(f)
     d.soft:SetBlendMode("ADD")
     for i = 1, 4 do d.edges[i] = f:CreateTexture(nil, "OVERLAY", nil, 6) end
     d.loop = f:CreateTexture(nil, "OVERLAY", nil, 6)
+    -- the ring's animation is played by the game itself (a looping FlipBook on the atlas), so it
+    -- keeps running in combat. Our own frame-stepping is only a fallback for clients without it.
+    if LoopArt() then
+        local okA = pcall(function()
+            d.loop:SetAtlas(LOOP_ATLAS)
+            local ag = d.loop:CreateAnimationGroup()
+            ag:SetLooping("REPEAT")
+            local fb = ag:CreateAnimation("FlipBook")
+            fb:SetDuration(LOOP_TIME)
+            fb:SetFlipBookRows(LOOP_ROWS)
+            fb:SetFlipBookColumns(LOOP_COLS)
+            fb:SetFlipBookFrames(LOOP_FRAMES)
+            fb:SetFlipBookFrameWidth(0)
+            fb:SetFlipBookFrameHeight(0)
+            ag:Play()
+            d.ag = ag
+        end)
+        if not okA then d.ag = nil end
+    end
     d.ants = f:CreateTexture(nil, "OVERLAY", nil, 6)
     d.ants:SetTexture(ANTS_TEX)
     d.flash = f:CreateTexture(nil, "OVERLAY", nil, 7)
@@ -247,7 +266,7 @@ local function StyleDecor(d, btn)
 
     -- retail ring: drawn on a square 1.4x the button, like the game does
     local art = LoopArt()
-    if art then d.loop:SetTexture(art.file) end
+    if art and not d.ag then d.loop:SetTexture(art.file) end
     Around(d.loop, f, w * 0.2)
     d.loop:SetDesaturated(tinted)
     if tinted then d.loop:SetVertexColor(r, g, bb, 1) else d.loop:SetVertexColor(1, 1, 1, 1) end
@@ -559,6 +578,17 @@ local function Refresh()
     for btn in pairs(ownLit) do
         if not seen[btn] then ownLit[btn] = nil; own[btn].frame:Hide() end
     end
+    -- keep the game-played ring animations running (re-started out of combat if one stopped)
+    if not inCombat then
+        local function KeepPlaying(d)
+            if d and d.ag then
+                local okP, playing = pcall(d.ag.IsPlaying, d.ag)
+                if okP and not IsSecret(playing) and not playing then pcall(d.ag.Play, d.ag) end
+            end
+        end
+        for _, sl in pairs(slots) do KeepPlaying(sl.decor) end
+        for _, d in pairs(own) do KeepPlaying(d) end
+    end
     -- slots that went stale in combat get switched off once it's over
     if not inCombat then
         for _, sl in pairs(slots) do
@@ -594,7 +624,9 @@ local function Animate(d, show, a, now, st, loopUV, antsUV)
         return
     end
     local s = S()
-    if st == "retail" and loopUV then
+    if st == "retail" and d.ag then
+        d.loop:SetAlpha(a)                     -- the game animates it
+    elseif st == "retail" and loopUV then
         d.loop:SetTexCoord(loopUV[1], loopUV[2], loopUV[3], loopUV[4])
         d.loop:SetAlpha(a)
     else
@@ -719,6 +751,12 @@ function M:Diagnose()
     local art = LoopArt()
     P("  style: " .. Style() .. ((S().style == "retail" and not art) and "  (retail ring art not found on this client, using simple)" or "")
         .. (art and string.format("  [ring art %sx%s]", tostring(art.w), tostring(art.h)) or ""))
+    local anyD = nil
+    for _, sl in pairs(slots) do if sl.decor then anyD = sl.decor; break end end
+    if not anyD then for _, d in pairs(own) do anyD = d; break end end
+    if anyD then
+        P("  ring animation: " .. (anyD.ag and "played by the game (keeps going in combat)" or "stepped by Aimbot UI (fallback)"))
+    end
     if M.stats.slotFail then
         P("  |cffff5555last slot error:|r " .. M.stats.slotFail
             .. (M.stats.slotBroken and "  (stopped trying until /reload)" or ""))

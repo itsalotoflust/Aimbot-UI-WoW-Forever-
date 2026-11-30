@@ -1,4 +1,4 @@
-AIMBOT UI  v2.36.3  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.36.4  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,12 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.36.4
+  - Proc Glow: the proc ring now keeps running in combat. The game plays the ring's animation
+    itself instead of Aimbot UI stepping it, so it no longer stalls into a still gold square.
+    Buff procs still have no flash when they come up: while the game hides a buff from addons
+    in combat, nothing can react to it appearing. /reload is enough.
 
 NEW IN 2.36.3
   - Proc Glow: the real fix for the yellow pixel squares, and buff procs glow again.

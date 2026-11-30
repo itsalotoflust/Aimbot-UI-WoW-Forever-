@@ -7,7 +7,7 @@
 local ADDON_NAME, NS = ...
 _G.AimbotUI = NS
 
-NS.version = "2.36.3"
+NS.version = "2.36.4"
 NS.modules = {}
 NS.moduleOrder = {}
 
