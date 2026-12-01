@@ -1,4 +1,4 @@
-AIMBOT UI  v2.38.0  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.38.1  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,12 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.38.1
+  - The Toggle UI button now shows in the bottom bar: it was hidden because it didn't quite fit
+    next to Import. The bottom-bar buttons are a little narrower, so everything fits again, and
+    when a window is really narrow Export / Import make way first (they're also on the General
+    tab) and Toggle UI moves up next to Reload UI. /reload is enough.
 
 NEW IN 2.38.0
   - NEW: "Toggle UI" button in the settings window's bottom bar (also /aimbot move).

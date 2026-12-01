@@ -3034,7 +3034,7 @@ local function Create()
         -- Done: outlined in the highlight colour
         for _, e in ipairs(Edges(closeBtn, 1, 1, 1, 1, "BORDER")) do UI.Accent(e, 0.9) end
     end
-    local undoBtn = UI.MakeButton(footer, "Undo", 84, 24)
+    local undoBtn = UI.MakeButton(footer, "Undo", UI.sharp and 76 or 84, 24)
     undoBtn:SetPoint("RIGHT", closeBtn, "LEFT", -8, 0)
     undoBtn:SetScript("OnClick", function()
         local ok, label = UI.Undo()
@@ -3048,17 +3048,17 @@ local function Create()
         if undoBtn.label then pcall(undoBtn.label.SetText, undoBtn.label, n > 0 and ("Undo (" .. n .. ")") or "Undo") end
     end
 
-    local testBtn = UI.MakeButton(footer, "Test...", UI.sharp and 76 or 96, 24)
+    local testBtn = UI.MakeButton(footer, "Test...", UI.sharp and 70 or 96, 24)
     testBtn:SetPoint("LEFT", footer, "LEFT", 12, 0)
     if UI.sharp then
         -- Reset tab and Reload UI sit next to Test... (the header has no Reset tab button in this style)
-        local resetBtn = UI.MakeButton(footer, "Reset tab", 86, 24)
+        local resetBtn = UI.MakeButton(footer, "Reset tab", 74, 24)
         resetBtn:SetPoint("LEFT", testBtn, "RIGHT", 6, 0)
         resetBtn:SetScript("OnClick", function()
             if currentTab and tabs[currentTab] and tabs[currentTab].module then NS.ResetModule(currentTab) end
         end)
         Tip(resetBtn, "Reset tab", "Puts every setting of the tab you're on back to its default.")
-        local reloadBtn = UI.MakeButton(footer, "Reload UI", 86, 24)
+        local reloadBtn = UI.MakeButton(footer, "Reload UI", 74, 24)
         reloadBtn:SetPoint("LEFT", resetBtn, "RIGHT", 6, 0)
         reloadBtn:SetScript("OnClick", function() if ReloadUI then ReloadUI() end end)
         UI._resetBtn, UI._reloadBtn = resetBtn, reloadBtn
@@ -3066,21 +3066,21 @@ local function Create()
     Tip(testBtn, "Test", "Try any feature that has a test: pick it from the list.")
     UI._testBtn = testBtn
     -- 2.33.1: Export / Import in the toolbar, right after the left-hand buttons
-    local exportBtn = UI.MakeButton(footer, "Export", 70, 24)
+    local exportBtn = UI.MakeButton(footer, "Export", UI.sharp and 60 or 70, 24)
     exportBtn:SetPoint("LEFT", UI._reloadBtn or testBtn, "RIGHT", 6, 0)
     exportBtn:SetScript("OnClick", function()
         UI.ShowExport(IsShiftKeyDown and IsShiftKeyDown() and true or false)
     end)
     Tip(exportBtn, "Export", "Copy your whole setup as one line of text to share or move to another account. "
         .. "Shift+click to include your own lists and names (mute lists, Privacy name).")
-    local importBtn = UI.MakeButton(footer, "Import", 70, 24)
+    local importBtn = UI.MakeButton(footer, "Import", UI.sharp and 60 or 70, 24)
     importBtn:SetPoint("LEFT", exportBtn, "RIGHT", 6, 0)
     importBtn:SetScript("OnClick", function() UI.ShowImport() end)
     Tip(importBtn, "Import", "Paste a setup string from Export to get the same setup. Your settings are replaced; "
         .. "your own lists and names are kept unless the string has them.")
     UI._exportBtn, UI._importBtn = exportBtn, importBtn
     -- 2.38.0: Toggle UI unlocks every movable Aimbot UI frame at once
-    local toggleBtn = UI.MakeButton(footer, UI.InMoveMode() and "Lock UI" or "Toggle UI", 84, 24)
+    local toggleBtn = UI.MakeButton(footer, UI.InMoveMode() and "Lock UI" or "Toggle UI", UI.sharp and 74 or 84, 24)
     toggleBtn:SetPoint("LEFT", importBtn, "RIGHT", 6, 0)
     toggleBtn:SetScript("OnClick", function() UI.ToggleMoveMode() end)
     Tip(toggleBtn, "Toggle UI", "Unlocks every movable Aimbot UI frame (cast bar, buff bar, alerts, FPS, timers...) "
@@ -3089,20 +3089,31 @@ local function Create()
     UI._toggleBtn = toggleBtn
     -- a narrow window has no room for them: hide them rather than overlap Undo / Done
     -- (they stay on the General tab and in /aimbot export, /aimbot import)
+    -- a narrow window has no room for everything. Toggle UI matters most, so Export / Import
+    -- give way first (they stay on the General tab and in /aimbot export, /aimbot import),
+    -- and Toggle UI moves up next to the other left-hand buttons; it only hides when even that
+    -- doesn't fit (then /aimbot move still works).
     local function FitToolbar()
         local okW, fw = pcall(footer.GetWidth, footer)
         if not okW or type(fw) ~= "number" then return end
+        local lastLeft = UI._reloadBtn or testBtn
         local leftEnd = 12
-        for _, btn in ipairs({ testBtn, UI._resetBtn, UI._reloadBtn, exportBtn, importBtn }) do
+        for _, btn in ipairs({ testBtn, UI._resetBtn, UI._reloadBtn }) do
             if btn then leftEnd = leftEnd + (btn:GetWidth() or 0) + 6 end
         end
         local rightStart = fw - 22 - (closeBtn:GetWidth() or 0) - 8 - (undoBtn:GetWidth() or 0) - 10
-        local fits = leftEnd <= rightStart
-        exportBtn:SetShown(fits)
-        importBtn:SetShown(fits)
-        -- Toggle UI goes first when space runs out (it stays on /aimbot move)
-        local withToggle = leftEnd + (toggleBtn:GetWidth() or 0) + 6
-        toggleBtn:SetShown(fits and withToggle <= rightStart)
+        local ew, iw, tw = (exportBtn:GetWidth() or 0) + 6, (importBtn:GetWidth() or 0) + 6, (toggleBtn:GetWidth() or 0) + 6
+        local allFit = leftEnd + ew + iw + tw <= rightStart
+        local toggleFits = leftEnd + tw <= rightStart
+        exportBtn:SetShown(allFit)
+        importBtn:SetShown(allFit)
+        toggleBtn:ClearAllPoints()
+        if allFit then
+            toggleBtn:SetPoint("LEFT", importBtn, "RIGHT", 6, 0)
+        else
+            toggleBtn:SetPoint("LEFT", lastLeft, "RIGHT", 6, 0)
+        end
+        toggleBtn:SetShown(toggleFits)
     end
     UI._fitToolbar = FitToolbar
     footer:HookScript("OnSizeChanged", function() pcall(FitToolbar) end)

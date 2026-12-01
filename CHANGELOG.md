@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.38.1
+
+- **Toggle UI visible in the toolbar** (user's Sharp window, 686 px wide: the button was hidden by `FitToolbar` because it didn't fit after Import).
+  - Sharp toolbar buttons narrower: Test 70, Reset tab 74, Reload UI 74, Export 60, Import 60, Toggle UI 74, Undo 76 (Done unchanged).
+  - `FitToolbar`: if not everything fits, Export / Import hide first and Toggle UI re-anchors after the last left-hand button (Reload UI, or Test... in styles without it); Toggle UI hides only when even that doesn't fit.
+  - Tests: `test_movemode.lua` +10 checks (686 / 560 / 380 px in Modern and Sharp; mock frames no longer answer lower-case data fields as methods). 45 checks; the Sharp 686 px check fails on 2.38.0.
+
 ## 2.38.0
 
 - **Move mode ("Toggle UI")**: new toolbar button (84 px, after Import; hidden first when the toolbar is too narrow) and `/aimbot move` (`unlock` / `lock` / `toggle`).
