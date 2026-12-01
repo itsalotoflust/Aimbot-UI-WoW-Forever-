@@ -3079,6 +3079,14 @@ local function Create()
     Tip(importBtn, "Import", "Paste a setup string from Export to get the same setup. Your settings are replaced; "
         .. "your own lists and names are kept unless the string has them.")
     UI._exportBtn, UI._importBtn = exportBtn, importBtn
+    -- 2.38.0: Toggle UI unlocks every movable Aimbot UI frame at once
+    local toggleBtn = UI.MakeButton(footer, UI.InMoveMode() and "Lock UI" or "Toggle UI", 84, 24)
+    toggleBtn:SetPoint("LEFT", importBtn, "RIGHT", 6, 0)
+    toggleBtn:SetScript("OnClick", function() UI.ToggleMoveMode() end)
+    Tip(toggleBtn, "Toggle UI", "Unlocks every movable Aimbot UI frame (cast bar, buff bar, alerts, FPS, timers...) "
+        .. "so you can drag them, and hides this window. Press Lock on the bar at the top (or /aimbot move) "
+        .. "to lock everything again as it was.")
+    UI._toggleBtn = toggleBtn
     -- a narrow window has no room for them: hide them rather than overlap Undo / Done
     -- (they stay on the General tab and in /aimbot export, /aimbot import)
     local function FitToolbar()
@@ -3092,6 +3100,9 @@ local function Create()
         local fits = leftEnd <= rightStart
         exportBtn:SetShown(fits)
         importBtn:SetShown(fits)
+        -- Toggle UI goes first when space runs out (it stays on /aimbot move)
+        local withToggle = leftEnd + (toggleBtn:GetWidth() or 0) + 6
+        toggleBtn:SetShown(fits and withToggle <= rightStart)
     end
     UI._fitToolbar = FitToolbar
     footer:HookScript("OnSizeChanged", function() pcall(FitToolbar) end)
@@ -3722,6 +3733,127 @@ function UI.SetupMenuButton()
 end
 UI._menuButton = function() return menuButton end
 
+----------------------------------------------------------------------
+-- Move mode ("Toggle UI"): every movable Aimbot UI frame unlocked at once
+--   Each module keeps its own "Lock position" setting. Move mode switches those off, remembers
+--   what they were (in NS.db.moveSaved, so a /reload or logout in the middle can't leave
+--   things unlocked) and puts every one of them back when move mode ends. Positions dragged
+--   in the meantime are kept, because each frame saves its own position when dropped.
+----------------------------------------------------------------------
+UI.MOVABLE = {
+    { mod = "castbar",         path = { "locked" },        label = "Cast Bar" },
+    { mod = "autoshot",        path = { "locked" },        label = "Auto Shot Timer" },
+    { mod = "lossofcontrol",   path = { "locked" },        label = "Loss of Control" },
+    { mod = "queuetimer",      path = { "locked" },        label = "Queue Timer" },
+    { mod = "fps",             path = { "locked" },        label = "FPS / MS" },
+    { mod = "range",           path = { "readoutLocked" }, label = "Range readout" },
+    { mod = "buffbar",         path = { "locked" },        label = "Buff Bar" },
+    { mod = "disenchant",      path = { "locked" },        label = "Disenchant button" },
+    { mod = "deathalert",      path = { "locked" },        label = "Party Death Alert" },
+    { mod = "talentalert",     path = { "locked" },        label = "Talent Point Alert" },
+    { mod = "durability",      path = { "locked" },        label = "Durability Alert" },
+    { mod = "combatind",       path = { "text", "locked" }, label = "Combat Indicator text" },
+    -- Diminish: only when your icons are set to move freely (otherwise they sit on your frame)
+    { mod = "diminish",        path = { "playerLocked" },  label = "Diminish (your icons)",
+      when = function(db) return db.playerFree end },
+}
+
+local function PathGet(t, path)
+    for i = 1, #path - 1 do t = t and t[path[i]] end
+    if type(t) ~= "table" then return nil, nil end
+    return t, path[#path]
+end
+
+function UI.InMoveMode()
+    return NS.db and NS.db.moveSaved ~= nil
+end
+
+local moveBar
+local function MoveBar()
+    if moveBar then return moveBar end
+    local f = CreateFrame("Frame", "AimbotUIMoveModeBar", UIParent)
+    f:SetFrameStrata("DIALOG")
+    f:SetSize(420, 34)
+    f:SetPoint("TOP", UIParent, "TOP", 0, -90)
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0.05, 0.05, 0.06, 0.92)
+    local line = f:CreateTexture(nil, "BORDER")
+    line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT"); line:SetHeight(2)
+    UI.Accent(line, 1)
+    local text = UI.Text(f, "Aimbot UI move mode: drag the highlighted frames", 0, 1, 1, 1)
+    text:SetPoint("LEFT", f, "LEFT", 12, 1)
+    local lock = UI.MakeButton(f, "Lock", 70, 22)
+    lock:SetPoint("RIGHT", f, "RIGHT", -8, 1)
+    lock:SetScript("OnClick", function() UI.SetMoveMode(false) end)
+    f.text = text
+    moveBar = f
+    return f
+end
+
+-- on: unlock everything. off: put every lock back. reopen: show the settings window after locking.
+function UI.SetMoveMode(on, reopen)
+    if not NS.db then return end
+    on = on and true or false
+    if on == UI.InMoveMode() then
+        if on then MoveBar():Show() end
+        return
+    end
+    local changed = {}
+    if on then
+        local saved = {}
+        for _, e in ipairs(UI.MOVABLE) do
+            local db = NS.db.mod and NS.db.mod[e.mod]
+            if db and NS.modules[e.mod] and (not e.when or e.when(db)) then
+                local t, k = PathGet(db, e.path)
+                if t and t[k] ~= nil then
+                    saved[e.mod .. "." .. table.concat(e.path, ".")] = t[k] and true or false
+                    t[k] = false
+                    changed[e.mod] = true
+                end
+            end
+        end
+        saved._window = W().locked and true or false
+        W().locked = false
+        NS.db.moveSaved = saved
+        MoveBar():Show()
+        if win and win:IsShown() then win:Hide(); UI._reopenAfterMove = true end
+    else
+        local saved = NS.db.moveSaved or {}
+        for _, e in ipairs(UI.MOVABLE) do
+            local key = e.mod .. "." .. table.concat(e.path, ".")
+            if saved[key] ~= nil then
+                local db = NS.db.mod and NS.db.mod[e.mod]
+                local t, k = PathGet(db, e.path)
+                if t then t[k] = saved[key]; changed[e.mod] = true end
+            end
+        end
+        if saved._window ~= nil then W().locked = saved._window end
+        NS.db.moveSaved = nil
+        if moveBar then moveBar:Hide() end
+        if (reopen or UI._reopenAfterMove) and UI.Show then UI._reopenAfterMove = nil; UI.Show() end
+    end
+    for mod in pairs(changed) do NS.ApplyModule(mod) end
+    if UI.ApplyStyle and win then pcall(UI.ApplyStyle) end
+    if UI.RefreshAll and win then pcall(UI.RefreshAll) end
+    if UI._toggleBtn and UI._toggleBtn.label then
+        pcall(UI._toggleBtn.label.SetText, UI._toggleBtn.label, on and "Lock UI" or "Toggle UI")
+    end
+    NS.Print(on and "move mode |cff00ff00ON|r: drag any Aimbot UI frame, then press Lock (or /aimbot move)."
+        or "move mode |cffff4444OFF|r: everything is locked as it was; new positions kept.")
+end
+
+function UI.ToggleMoveMode() UI.SetMoveMode(not UI.InMoveMode()) end
+
+-- a /reload or logout during move mode: put the locks back at the next login
+NS.On("PLAYER_ENTERING_WORLD", function()
+    if UI.InMoveMode() and not UI._moveChecked then
+        UI._moveChecked = true
+        UI.SetMoveMode(false)
+    end
+    UI._moveChecked = true
+end)
+
 SLASH_AIMBOTUI1 = "/aimbot"
 SLASH_AIMBOTUI2 = "/aui"
 SlashCmdList["AIMBOTUI"] = function(msg)
@@ -3734,6 +3866,10 @@ SlashCmdList["AIMBOTUI"] = function(msg)
         return
     end
     if a == "export" then UI.ShowExport(b == "all"); return end
+    if a == "move" or a == "unlock" or a == "lock" or a == "toggle" then
+        if a == "lock" then UI.SetMoveMode(false) elseif a == "unlock" then UI.SetMoveMode(true) else UI.ToggleMoveMode() end
+        return
+    end
     if a == "import" then UI.ShowImport(); return end
     if a == "clean" or a == "clear" then
         local mm = NS.modules.memory

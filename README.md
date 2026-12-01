@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.37.6**
+**Current version: 2.38.0**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.38.0
+
+- **New: Toggle UI** (settings window toolbar, or `/aimbot move`): unlocks every movable Aimbot UI frame at once so you can drag them; Lock puts every frame back to its own lock setting, keeping the new positions. `/reload` is enough.
 
 ## What's new in 2.37.6
 

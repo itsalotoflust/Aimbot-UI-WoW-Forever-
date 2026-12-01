@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.38.0
+
+- **Move mode ("Toggle UI")**: new toolbar button (84 px, after Import; hidden first when the toolbar is too narrow) and `/aimbot move` (`unlock` / `lock` / `toggle`).
+  - `UI.MOVABLE` lists each movable frame's lock setting: castbar, autoshot, lossofcontrol, queuetimer, fps (`locked`), range (`readoutLocked`), buffbar, disenchant, deathalert, talentalert, durability (`locked`), combatind (`text.locked`), diminish (`playerLocked`, only while `playerFree`). `UI.SetMoveMode(true)` saves every current value in `NS.db.moveSaved` (plus the window's own lock), sets them unlocked, refreshes those modules (their existing unlocked look shows each frame with its drag tint / label), hides the settings window and shows a move-mode bar with Lock at the top of the screen. Off puts every saved value back (frames already unlocked stay unlocked), refreshes, reopens the window if move mode closed it. Positions dragged meanwhile are kept (each frame saves on drop).
+  - `NS.db.moveSaved` left by a /reload or logout during move mode is restored at the next `PLAYER_ENTERING_WORLD`.
+  - Tests: `test_movemode.lua` (all locks off incl. nested, Diminish rule, window lock, modules refreshed, originals remembered, button label, bar, slash command off, everything restored, restore after reload, every list entry checked against the real module defaults). 35 checks.
+
 ## 2.37.6
 
 - **Window title centred** (window setting `titleAlign`, default `"center"`; General > Theme > "Window title position", live): the title is anchored to the title bar's centre in every style; the Sharp logo / the accent mark stay at the left edge. `"left"` restores the old placement after the logo / mark. Tests: `test_titlegradient.lua` +5 checks (centre / left in Sharp and Modern).

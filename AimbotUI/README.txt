@@ -1,4 +1,4 @@
-AIMBOT UI  v2.37.6  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.38.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,17 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.38.0
+  - NEW: "Toggle UI" button in the settings window's bottom bar (also /aimbot move).
+    It unlocks every movable Aimbot UI frame at once so you can drag them: Cast Bar, Buff Bar,
+    Loss of Control, Queue Timer, FPS / MS, Range readout, Disenchant button, Party Death
+    Alert, Talent Point Alert, Durability Alert, Combat Indicator text, Auto Shot Timer,
+    Diminish (your icons, when they're set to move freely) and the settings window itself.
+    The settings window hides and a bar at the top of the screen says you're in move mode;
+    press Lock there (or the button again, or /aimbot move) and every frame goes back to its
+    own lock setting, keeping its new position. /aimbot unlock and /aimbot lock work too.
+    A /reload or logout in the middle puts the locks back at the next login. /reload is enough.
 
 NEW IN 2.37.6
   - Settings window: the "Aimbot UI" title sits in the centre of the title bar; the logo stays
