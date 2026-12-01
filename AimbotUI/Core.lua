@@ -7,7 +7,7 @@
 local ADDON_NAME, NS = ...
 _G.AimbotUI = NS
 
-NS.version = "2.37.5"
+NS.version = "2.37.6"
 NS.modules = {}
 NS.moduleOrder = {}
 
@@ -369,7 +369,8 @@ NS.WINDOW_DEFAULTS = {
     titleMark   = true,
     titleLine   = true,
     underlines  = true,
-    titleGradient = "theme",      -- 2.37.5: window title in colour gradient ("theme", "purple", "fire", "ice", "gold", "off")
+    titleGradient = "theme",
+    titleAlign  = "center",       -- 2.37.6: window title "center" (middle of the title bar) or "left"      -- 2.37.5: window title in colour gradient ("theme", "purple", "fire", "ice", "gold", "off")
     titleColorOn = false,
     titleColor  = { 1.00, 1.00, 1.00, 1.00 },
 }

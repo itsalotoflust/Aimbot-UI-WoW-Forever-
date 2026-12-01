@@ -2053,17 +2053,22 @@ function UI.ApplyStyle()
     -- title bar: title colour, version text, accent mark and line
     if UI._title then UI.PaintTitle() end
     if UI._ver then UI._ver:SetShown(w.showVersion ~= false) end
+    -- title in the middle of the title bar (default) or after the logo / mark on the left;
+    -- the logo / mark stays at the left edge either way
+    local centred = (w.titleAlign or "center") == "center"
     if UI.sharp and UI._logo then
         -- "Show the coloured mark before the title" shows or hides the logo in this style
         local show = w.titleMark ~= false
         for _, part in ipairs(UI._logoParts or {}) do part:SetShown(show) end
         UI._title:ClearAllPoints()
-        if show then UI._title:SetPoint("LEFT", UI._logo, "RIGHT", 10, 0)
+        if centred then UI._title:SetPoint("CENTER", titleBar, "CENTER", 0, 0)
+        elseif show then UI._title:SetPoint("LEFT", UI._logo, "RIGHT", 10, 0)
         else UI._title:SetPoint("LEFT", titleBar, "LEFT", 14, 0) end
     elseif UI._mark then
         UI._mark:SetShown(w.titleMark ~= false)
         UI._title:ClearAllPoints()
-        if w.titleMark ~= false then UI._title:SetPoint("LEFT", UI._mark, "RIGHT", 8, 0)
+        if centred then UI._title:SetPoint("CENTER", titleBar, "CENTER", 0, 0)
+        elseif w.titleMark ~= false then UI._title:SetPoint("LEFT", UI._mark, "RIGHT", 8, 0)
         else UI._title:SetPoint("LEFT", titleBar, "LEFT", 12, 0) end
     end
     if UI._tline then UI._tline:SetShown(w.titleLine ~= false) end
@@ -2461,6 +2466,12 @@ local function BuildGeneral(page)
         },
         function() return W().titleGradient or "theme" end,
         function(v) W().titleGradient = v; UI.ApplyStyle() end)
+    page:Cycle("Window title position", {
+            { "center", "Centre of the title bar" },
+            { "left", "Left, after the logo" },
+        },
+        function() return W().titleAlign or "center" end,
+        function(v) W().titleAlign = v; UI.ApplyStyle() end)
     page:Check("Use my own title colour (with Plain)", function() return W().titleColorOn end,
         function(v) W().titleColorOn = v; if v then W().titleGradient = "off" end; UI.ApplyStyle() end)
     page:Color("Title colour (\"AIMBOT UI\")",

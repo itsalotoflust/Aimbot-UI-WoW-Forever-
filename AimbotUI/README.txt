@@ -1,4 +1,4 @@
-AIMBOT UI  v2.37.5  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.37.6  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.37.6
+  - Settings window: the "Aimbot UI" title sits in the centre of the title bar; the logo stays
+    at the left edge. General > Theme > "Window title position" puts it back on the left.
+    /reload is enough.
 
 NEW IN 2.37.5
   - Settings window: the "Aimbot UI" title is now a colour gradient across the letters,

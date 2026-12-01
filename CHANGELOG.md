@@ -2,6 +2,10 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.37.6
+
+- **Window title centred** (window setting `titleAlign`, default `"center"`; General > Theme > "Window title position", live): the title is anchored to the title bar's centre in every style; the Sharp logo / the accent mark stay at the left edge. `"left"` restores the old placement after the logo / mark. Tests: `test_titlegradient.lua` +5 checks (centre / left in Sharp and Modern).
+
 ## 2.37.5
 
 - **Window title gradient** (window setting `titleGradient`, default `"theme"`; General > Theme > "Window title", applied live through `UI.ApplyStyle` -> `UI.PaintTitle`).
