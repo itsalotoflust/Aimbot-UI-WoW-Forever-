@@ -2,6 +2,17 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.38.2
+
+- **Memory / garbage audit** (every per-frame and ticker handler checked; caches checked for limits).
+  - Proc Glow: driver returns at once when none of our own frames are lit; `LoopUV` / `AntsUV` fill one reused table each instead of a new one per frame; Refresh reuses its `seen` / `want` tables, keeps each button's key table, and builds slot key strings once per button / spell / stack rule (`SlotKey`, weak-keyed cache, reset when the rules change); `RefreshSoon` uses one named callback instead of a new closure per call.
+  - Range Alert: the tick (every 0.15 s) reuses its state / bar / seen tables and two named button callbacks instead of two closures and three-plus tables per tick; the readout string is only rebuilt when the yards change.
+  - Party Death Alert: raid / party unit lists built once instead of 40 strings + a table twice a second; scan reuses its seen table.
+  - `NS.Resolve`: plain names go straight to `_G`; dotted paths are split once and remembered (it ran a `gmatch` closure per call from per-frame code such as the Privacy tag watcher).
+  - Checked and fine: Chat Mute learned guilds (capped at 3000, pruned), Chat Mute log (50 lines / 15 min), chat-bubble notes (15 s), FPS episode log, Aura Timers GUID store (expires), Buff Bar caches (bounded by items / spells).
+  - Memory Cleaner: each leak scan saves a reading in `NS.db.memWatch` (time, total, top 20 addons with KB and growth since the baseline; last 12 kept). `/aimbot diag` lists the 10 biggest addons with growth and the number of saved readings.
+  - Tests: `test_procglow2.lua` +5 (UV tables reused, slot keys cached, memory flat over 3000 refreshes + frames; 168 checks), new `test_range.lua` (12), `test_resolve.lua` (9), `test_memwatch.lua` (9).
+
 ## 2.38.1
 
 - **Toggle UI visible in the toolbar** (user's Sharp window, 686 px wide: the button was hidden by `FitToolbar` because it didn't fit after Import).

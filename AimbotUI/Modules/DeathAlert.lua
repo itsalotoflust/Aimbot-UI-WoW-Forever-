@@ -50,15 +50,14 @@ local function SafeCall(fn, ...)
     return v
 end
 
+-- built once: Scan runs twice a second
+local RAID_UNITS, PARTY_UNITS = {}, {}
+for i = 1, 40 do RAID_UNITS[i] = "raid" .. i end
+for i = 1, 4 do PARTY_UNITS[i] = "party" .. i end
 local function Units()
-    local list = {}
     local inRaid = IsInRaid and IsInRaid()
-    if inRaid and S().raid then
-        for i = 1, 40 do list[#list + 1] = "raid" .. i end
-    else
-        for i = 1, 4 do list[#list + 1] = "party" .. i end
-    end
-    return list
+    if inRaid and S().raid then return RAID_UNITS end
+    return PARTY_UNITS
 end
 
 local function ColoredName(unit)
@@ -99,9 +98,11 @@ local function Announce(unit)
     end
 end
 
+local scanSeen = {}
 local function Scan(silent)
     if not S().enabled then return end
-    local seen = {}
+    local seen = scanSeen
+    wipe(seen)
     for _, unit in ipairs(Units()) do
         if SafeCall(UnitExists, unit) then
             local guid = SafeCall(UnitGUID, unit)

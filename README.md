@@ -2,9 +2,14 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.38.1**
+**Current version: 2.38.2**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.38.2
+
+- **Memory clean-up:** Proc Glow, Range Alert, Party Death Alert and a shared helper no longer create throwaway data several times a second, so Aimbot UI makes far less garbage for Lua to clean up. Proc Glow's animation does no work at all while nothing is glowing.
+- **Memory Cleaner** now saves its last 12 per-addon readings (and `/aimbot diag` lists the 10 biggest addons and how much each grew), so a leaking addon can be spotted after you log out. `/reload` is enough.
 
 ## What's new in 2.38.1
 

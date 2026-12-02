@@ -1,4 +1,4 @@
-AIMBOT UI  v2.38.1  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.38.2  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,14 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.38.2
+  - Memory clean-up: Proc Glow, Range Alert and Party Death Alert no longer create throwaway
+    data several times a second, so Aimbot UI makes much less garbage. Proc Glow's animation
+    does nothing at all while nothing is glowing.
+  - Memory Cleaner now saves its last 12 readings of how much memory each addon uses, and
+    /aimbot diag lists the 10 biggest addons and how much each has grown since you logged in.
+    That shows which addon (if any) is really leaking. /reload is enough.
 
 NEW IN 2.38.1
   - The Toggle UI button now shows in the bottom bar: it was hidden because it didn't quite fit

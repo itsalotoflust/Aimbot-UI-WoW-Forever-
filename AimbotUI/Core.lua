@@ -7,7 +7,7 @@
 local ADDON_NAME, NS = ...
 _G.AimbotUI = NS
 
-NS.version = "2.38.1"
+NS.version = "2.38.2"
 NS.modules = {}
 NS.moduleOrder = {}
 
@@ -54,11 +54,20 @@ function NS.SafeUnitClass(unit, playersOnly)
 end
 
 -- Walk a "A.B.C" path from _G; returns nil if any step is missing.
+-- dotted paths are split once and remembered (Resolve is called from per-frame code)
+local resolveKeys = {}
 function NS.Resolve(path)
+    local keys = resolveKeys[path]
+    if not keys then
+        if not path:find(".", 1, true) then return _G[path] end
+        keys = {}
+        for key in path:gmatch("[^%.]+") do keys[#keys + 1] = key end
+        resolveKeys[path] = keys
+    end
     local obj = _G
-    for key in path:gmatch("[^%.]+") do
+    for i = 1, #keys do
         if type(obj) ~= "table" then return nil end
-        obj = obj[key]
+        obj = obj[keys[i]]
         if obj == nil then return nil end
     end
     return obj

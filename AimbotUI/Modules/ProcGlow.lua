@@ -571,12 +571,36 @@ end
 ----------------------------------------------------------------------
 local testUntil = 0
 local pendingSync = false
+local refreshSeen, refreshWant = {}, {}
+
+-- slot keys are built once per button / spell / stack rule and reused
+local keyCache = setmetatable({}, { __mode = "k" })   -- btn -> { [name] = { [stacks] = key } }
+local keyStacks = {}                                   -- key -> stacks
+local keyCacheVersion = -1
+local function SlotKey(btn, name, stacks)
+    if keyCacheVersion ~= rulesVersion then
+        wipe(keyCache); keyCacheVersion = rulesVersion
+    end
+    local byName = keyCache[btn]
+    if not byName then byName = {}; keyCache[btn] = byName end
+    local byStacks = byName[name]
+    if not byStacks then byStacks = {}; byName[name] = byStacks end
+    local key = byStacks[stacks]
+    if not key then
+        key = BtnName(btn) .. "|" .. name .. "|" .. stacks .. "|" .. rulesVersion
+        byStacks[stacks] = key
+        keyStacks[key] = stacks
+    end
+    return key
+end
+M._SlotKey = SlotKey
 
 local function Refresh()
     local s = S()
     local on = s.enabled
     local inCombat = InCombat()
-    local seen = {}
+    local seen = refreshSeen
+    wipe(seen)
     if not on then
         for _, sl in pairs(slots) do sl.valid = false; SetSlotEnabled(sl, false) end
         for btn in pairs(ownLit) do ownLit[btn] = nil; if own[btn] then own[btn].frame:Hide() end end
@@ -587,28 +611,33 @@ local function Refresh()
         local name, action, sid = ButtonSpell(btn)
 
         -- buff procs: one slot per stack rule (any count, or exactly N) for this button's spell
-        local want = {}
+        -- (reused tables and cached key strings: this runs often in combat)
+        local want = refreshWant
+        wipe(want)
         local groups = name and s.buffs and buffIndex[name]
         if groups then
-            for stacks, ids in pairs(groups) do
-                want[BtnName(btn) .. "|" .. name .. "|" .. stacks .. "|" .. rulesVersion] = { stacks = stacks, ids = ids }
+            for stacks, ids in pairs(groups) do want[SlotKey(btn, name, stacks)] = ids end
+        end
+        local keys = slotByBtn[btn]
+        if keys then
+            for oldKey in pairs(keys) do
+                if not want[oldKey] then
+                    keys[oldKey] = nil
+                    if slots[oldKey] then
+                        slots[oldKey].valid = false
+                        SetSlotEnabled(slots[oldKey], false)
+                    end
+                end
             end
         end
-        for oldKey in pairs(slotByBtn[btn] or {}) do
-            if not want[oldKey] and slots[oldKey] then
-                slots[oldKey].valid = false
-                SetSlotEnabled(slots[oldKey], false)
-            end
-        end
-        local keys = nil
-        for key, w in pairs(want) do
+        for key, ids in pairs(want) do
             local sl = slots[key]
             if not sl then
                 if inCombat then
                     pendingSync = true
                     M.stats.deferred = M.stats.deferred + 1
                 else
-                    sl = MakeSlot(key, btn, name, w.ids, w.stacks)
+                    sl = MakeSlot(key, btn, name, ids, keyStacks[key])
                 end
             end
             if sl then
@@ -619,6 +648,7 @@ local function Refresh()
             keys = keys or {}
             keys[key] = true
         end
+        if keys and next(keys) == nil then keys = nil end
         slotByBtn[btn] = keys
         seen[btn] = true
 
@@ -679,14 +709,15 @@ end
 M._Refresh = Refresh
 
 local queued = false
+local function RunQueued()
+    queued = false
+    local ok, err = pcall(Refresh)
+    if not ok then NS.ReportError("Proc Glow", err) end
+end
 local function RefreshSoon()
     if queued then return end
     queued = true
-    C_Timer.After(0.05, function()
-        queued = false
-        local ok, err = pcall(Refresh)
-        if not ok then NS.ReportError("Proc Glow", err) end
-    end)
+    C_Timer.After(0.05, RunQueued)
 end
 M._RefreshSoon = RefreshSoon
 
@@ -740,6 +771,8 @@ local function Animate(d, show, a, now, st, loopUV, antsUV)
     d.key:SetAlpha(1)
 end
 
+-- one reused table each: these run every frame while something glows
+local loopBuf, antsBuf = { 0, 1, 0, 1 }, { 0, 1, 0, 1 }
 local function LoopUV(now)
     local art = LoopArt()
     if not art then return nil end
@@ -747,19 +780,23 @@ local function LoopUV(now)
     local col, row = i % LOOP_COLS, math.floor(i / LOOP_COLS)
     local cw, rh = (art.r - art.l) / LOOP_COLS, (art.b - art.t) / LOOP_ROWS
     local l, t = art.l + col * cw, art.t + row * rh
-    return { l, l + cw, t, t + rh }
+    local uv = loopBuf
+    uv[1], uv[2], uv[3], uv[4] = l, l + cw, t, t + rh
+    return uv
 end
 
 local function AntsUV(now)
     local i = math.floor(now / ANTS_STEP) % ANTS_FRAMES
     local col, row = i % ANTS_COLS, math.floor(i / ANTS_COLS)
     local l, t = col * ANTS_UV, row * ANTS_UV
-    return { l, l + ANTS_UV, t, t + ANTS_UV }
+    local uv = antsBuf
+    uv[1], uv[2], uv[3], uv[4] = l, l + ANTS_UV, t, t + ANTS_UV
+    return uv
 end
 M._LoopUV, M._AntsUV = LoopUV, AntsUV
 
 driver:SetScript("OnUpdate", function()
-    if not NS.db then return end
+    if not NS.db or next(ownLit) == nil then return end   -- nothing of ours is lit: no work at all
     local s = S()
     local now = GetTime()
     local a = s.opacity or 1

@@ -179,6 +179,50 @@ end
 ----------------------------------------------------------------------
 -- Main tick
 ----------------------------------------------------------------------
+-- reused between ticks (this runs several times a second): no new tables or functions per tick
+local tickStates, tickBars, tickSeen = {}, {}, {}
+local tickLower, tickUpper
+local lastLo, lastUp, lastText, lastGood
+local function Measure(btn, prefix)
+    local action = NS.GetAction(btn)
+    local r
+    if action and HasAction(action) then
+        r = InRange(action)
+        if r ~= nil then
+            local spellID = NS.SpellForAction(action)
+            if spellID and not tickSeen[spellID] then
+                tickSeen[spellID] = true
+                local maxR, minR = SpellRange(spellID)
+                if minR == 0 then
+                    local reach = (maxR > 0) and maxR or 5   -- 0 = melee (~5 yd)
+                    if r then
+                        if reach < tickUpper then tickUpper = reach end
+                    else
+                        if reach > tickLower then tickLower = reach end
+                    end
+                end
+            end
+        end
+    end
+    if r == nil then tickStates[btn] = nil else tickStates[btn] = r end
+    local b = tickBars[prefix]
+    if not b then b = { n = 0, inRange = 0 }; tickBars[prefix] = b end
+    if r ~= nil then
+        b.n = b.n + 1
+        if r then b.inRange = b.inRange + 1 end
+    end
+end
+local tickBarMode = false
+local function Paint(btn, prefix)
+    if tickBarMode then
+        local b = tickBars[prefix]
+        SetRed(btn, b and b.n > 0 and b.inRange == 0)
+    else
+        SetRed(btn, tickStates[btn] == false)
+    end
+end
+M._t_tickTables = function() return tickStates, tickBars, tickSeen end
+
 local function Tick()
     local s = S()
     if not s.enabled or not TargetValid() then
@@ -187,60 +231,29 @@ local function Tick()
         return
     end
 
-    local states = {}     -- btn -> true/false/nil
-    local bars = {}       -- prefix -> { n, inRange }
-    local lower, upper = 0, math.huge
-    local seen = {}
+    wipe(tickStates); wipe(tickSeen)
+    for _, b in pairs(tickBars) do b.n, b.inRange = 0, 0 end   -- keep the few per-bar tables
+    tickLower, tickUpper = 0, math.huge
+    NS.ForEachButton(Measure)
+    local lower, upper = tickLower, tickUpper
 
-    NS.ForEachButton(function(btn, prefix)
-        local action = NS.GetAction(btn)
-        local r
-        if action and HasAction(action) then
-            r = InRange(action)
-            if r ~= nil then
-                local spellID = NS.SpellForAction(action)
-                if spellID and not seen[spellID] then
-                    seen[spellID] = true
-                    local maxR, minR = SpellRange(spellID)
-                    if minR == 0 then
-                        local reach = (maxR > 0) and maxR or 5   -- 0 = melee (~5 yd)
-                        if r then
-                            if reach < upper then upper = reach end
-                        else
-                            if reach > lower then lower = reach end
-                        end
-                    end
-                end
-            end
-        end
-        states[btn] = r
-        local b = bars[prefix]
-        if not b then b = { n = 0, inRange = 0 }; bars[prefix] = b end
-        if r ~= nil then
-            b.n = b.n + 1
-            if r then b.inRange = b.inRange + 1 end
-        end
-    end)
-
-    NS.ForEachButton(function(btn, prefix)
-        if s.mode == "bar" then
-            local b = bars[prefix]
-            SetRed(btn, b and b.n > 0 and b.inRange == 0)
-        else
-            SetRed(btn, states[btn] == false)
-        end
-    end)
+    tickBarMode = (s.mode == "bar")
+    NS.ForEachButton(Paint)
 
     if s.showReadout then
         EnsureReadout()
         local text, good
-        if upper < math.huge and lower > 0 then
+        local lo, up = math.floor(lower), (upper < math.huge) and math.floor(upper) or -1
+        if lo == lastLo and up == lastUp then
+            text, good = lastText, lastGood
+        elseif upper < math.huge and lower > 0 then
             text = string.format("%d-%d yd", math.floor(lower), math.floor(upper)); good = true
         elseif upper < math.huge then
             text = string.format("< %d yd", math.floor(upper)); good = true
         elseif lower > 0 then
             text = string.format("> %d yd", math.floor(lower)); good = false
         end
+        lastLo, lastUp, lastText, lastGood = lo, up, text, good
         if s.readoutLocked then
             readoutText:SetText(text or "")
         end

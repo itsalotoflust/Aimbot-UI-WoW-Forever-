@@ -188,6 +188,25 @@ local function Growth(e)
     return e.kb - (baseline[e.name] or 0)
 end
 
+-- A short history of readings is kept in the saved settings, so leaks can be looked at
+-- after you log out (each reading: time, total, and the biggest addons with their growth).
+local HISTORY_MAX, HISTORY_TOP = 12, 20
+local function Record(isBaseline)
+    if not NS.db then return end
+    local h = NS.db.memWatch
+    if type(h) ~= "table" then h = {}; NS.db.memWatch = h end
+    local top = {}
+    for i = 1, math.min(HISTORY_TOP, #scan) do
+        local e = scan[i]
+        top[i] = { e.name, math.floor(e.kb + 0.5), math.floor((Growth(e) or 0) + 0.5) }
+    end
+    h[#h + 1] = { at = time and time() or 0, total = math.floor((TotalKB() or 0) + 0.5),
+        baseline = isBaseline or nil, top = top }
+    while #h > HISTORY_MAX do table.remove(h, 1) end
+end
+M._t_Record = Record
+M._t_Scan, M._t_SetBaseline = function() Scan() end, function() SetBaseline() end
+
 local function CheckLeaks()
     local s = S()
     if not (s.leakWatch and baseline) then return end
@@ -238,7 +257,7 @@ local function LeakScan(firstBaseline)
     GentleCollect(function()
         if not Idle() then return end
         Scan()
-        if firstBaseline or not baseline then SetBaseline() else CheckLeaks() end
+        if firstBaseline or not baseline then SetBaseline(); Record(true) else CheckLeaks(); Record(false) end
         if M.Refresh then M.Refresh() end
     end)
 end
@@ -339,6 +358,14 @@ function M:Diagnose()
     NS.Print(string.format("  cleans this session: %d, freed %s in total, last freed %s%s",
         st.runs, Fmt(st.freedKB), Fmt(st.lastFreedKB), Took(st)))
     NS.Print("  baseline set: " .. tostring(baseline ~= nil) .. "   addons scanned: " .. #scan)
+    for i = 1, math.min(10, #scan) do
+        local e = scan[i]
+        local g = Growth(e)
+        NS.Print(string.format("    %2d. %s  %s%s", i, e.name, Fmt(e.kb),
+            g and string.format("  (%s%s since baseline)", g >= 0 and "+" or "-", Fmt(math.abs(g))) or ""))
+    end
+    local h = NS.db and NS.db.memWatch
+    NS.Print("  saved readings: " .. (type(h) == "table" and #h or 0))
 end
 
 ----------------------------------------------------------------------
