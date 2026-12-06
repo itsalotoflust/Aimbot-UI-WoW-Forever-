@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.39.1**
+**Current version: 2.39.2**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.39.2
+
+- **Easy Frames: the target's mana bar is blue again.** Lorti Style's "Flat health and mana bar texture" repainted it flat white on every target change while Easy Frames was running (and then, correctly, didn't colour it). Lorti now leaves every bar Easy Frames owns alone. `/reload` is enough.
 
 ## What's new in 2.39.1
 

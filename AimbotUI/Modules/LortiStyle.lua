@@ -693,6 +693,8 @@ local function SkinAura(btn, isDebuff)
     if s.enabled and s.auras then icon:SetTexCoord(0.1, 0.9, 0.1, 0.9) else icon:SetTexCoord(0, 1, 0, 1) end
 end
 M._t_SkinAura = SkinAura
+M._t_ApplyBarList = function(...) return ApplyBarList(...) end
+M._t_MANA_BARS = MANA_BARS
 M._t_MakeShadow = MakeShadow
 M._t_auraStyled = auraStyled
 
@@ -867,7 +869,11 @@ function M:Init()
     if type(_G.UnitFrameManaBar_UpdateType) == "function" then
         hooksecurefunc("UnitFrameManaBar_UpdateType", function(bar)
             local info = barInfo[bar]
-            if info and S().enabled and S().flatBars then pcall(SetFlat, bar, true); pcall(Recolor, bar, info) end
+            -- 2.39.2: not on frames Easy Frames (or Frame Style) owns: it painted the target's mana bar
+            -- flat white on every target change, and Recolor (which steps aside) left it white / grey
+            if info and S().enabled and S().flatBars and not Owned(info.unit) then
+                pcall(SetFlat, bar, true); pcall(Recolor, bar, info)
+            end
         end)
     end
     if type(_G.UnitFramePortrait_Update) == "function" then

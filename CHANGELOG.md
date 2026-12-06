@@ -2,6 +2,12 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.39.2
+
+- **Grey target mana bar under Easy Frames** (user's screenshot, Lorti `flatBars` on): Lorti's `UnitFrameManaBar_UpdateType` post-hook called `SetFlat` (white `TEX.flat`) without `Owned(unit)`, on every target change; its `Recolor` then stepped aside for Easy Frames, so the native Target / Focus mana bar stayed white. The hook now checks `Owned(info.unit)` like every other Lorti unit-frame path (all Lorti hooks re-checked: name strip, value-changed recolour, hit indicator, health update, portrait all guarded). The player's bar was fine because Easy Frames draws its own mirror of it.
+- 2.39.1's note was wrong: the frames in the screenshot were Easy Frames' own (black custom border), not Frame Style's (Frame Style was off in the user's settings). The Frame Style fix stays (it would have drawn over Easy Frames with its switch on).
+- Tests: `test_easyframes.lua` +5 (Lorti's mana-type hook paints nothing on the target mana bar while Easy Frames runs, and works with it off; the first check fails on 2.39.1). 97 checks. LortiStyle exposes `_t_ApplyBarList` / `_t_MANA_BARS` for it.
+
 ## 2.39.1
 
 - **Frame Style vs Easy Frames:** `ApplyUnit` read `s.enabled` instead of `On()`, so with Frame Style's switch on it still restyled Player / Target / ToT on top of Easy Frames at every apply (grey power fill, round portrait, bar texts). It now returns at once while `NS.EasyFramesOn()` (not even the restore path, which would undo Easy Frames' own changes). The Frame Style tab says so while Easy Frames is on.
