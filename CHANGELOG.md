@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.39.3
+
+- **ADDON_ACTION_FORBIDDEN SpellStopCasting() on Escape** (user's BugSack: ToggleGameMenu -> securecallfunction -> SpellStopCasting): `Modules\EasyFrames\Shim.lua` had `StaticPopupDialogs = StaticPopupDialogs or {}`, an assignment to the game's global (same table, but the global became tainted). ToggleGameMenu runs the popup Escape handling (reads StaticPopupDialogs) before SpellStopCasting, so the call ran tainted. Line removed (the table always exists; adding our own entry to it is fine).
+- New `test_globals.lua`: compiles every Aimbot UI file (`texluac -l`) and fails on any write to a global other than Aimbot UI's own (AimbotUIDB, SLASH_AIMBOT*, AimbotUI* frame names). Fails on 2.39.2; the only writes left are AimbotUIDB and SLASH_AIMBOTMUTE1.
+
 ## 2.39.2
 
 - **Grey target mana bar under Easy Frames** (user's screenshot, Lorti `flatBars` on): Lorti's `UnitFrameManaBar_UpdateType` post-hook called `SetFlat` (white `TEX.flat`) without `Owned(unit)`, on every target change; its `Recolor` then stepped aside for Easy Frames, so the native Target / Focus mana bar stayed white. The hook now checks `Owned(info.unit)` like every other Lorti unit-frame path (all Lorti hooks re-checked: name strip, value-changed recolour, hit indicator, health update, portrait all guarded). The player's bar was fine because Easy Frames draws its own mirror of it.

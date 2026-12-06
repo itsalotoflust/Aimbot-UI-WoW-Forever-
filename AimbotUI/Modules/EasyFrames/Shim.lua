@@ -261,7 +261,9 @@ end
 ----------------------------------------------------------------------
 -- Reload prompt (used for the options that need one, like Easy Frames' own confirm popups)
 ----------------------------------------------------------------------
-StaticPopupDialogs = StaticPopupDialogs or {}
+-- 2.39.3: never assign the global StaticPopupDialogs itself (it always exists): writing the global
+-- tainted the game's popup list, and Escape (which closes popups before it stops a cast) then hit
+-- ADDON_ACTION_FORBIDDEN on SpellStopCasting(). Adding our own entry to the table is fine.
 StaticPopupDialogs["AIMBOTUI_EF_CONFIRM"] = {
     text = "%s",
     button1 = YES or "Yes",

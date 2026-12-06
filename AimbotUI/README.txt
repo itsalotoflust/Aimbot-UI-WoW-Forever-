@@ -1,4 +1,4 @@
-AIMBOT UI  v2.39.2  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.39.3  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,10 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.39.3
+  - Fixed the "AimbotUI tried to call the protected function SpellStopCasting()" error when
+    pressing Escape. It came from the new Easy Frames code. /reload is enough.
 
 NEW IN 2.39.2
   - Easy Frames: the target's mana bar is blue again. Lorti Style's "Flat health and mana bar

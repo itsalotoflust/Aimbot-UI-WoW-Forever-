@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.39.2**
+**Current version: 2.39.3**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.39.3
+
+- **Fixed the "AimbotUI tried to call the protected function SpellStopCasting()" error** when pressing Escape (2.39.0 to 2.39.2). The Easy Frames port re-assigned the game's popup list, which made Escape's popup / cast handling count as Aimbot UI's. `/reload` is enough.
 
 ## What's new in 2.39.2
 
