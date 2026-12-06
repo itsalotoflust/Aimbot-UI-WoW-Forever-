@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.39.1
+
+- **Frame Style vs Easy Frames:** `ApplyUnit` read `s.enabled` instead of `On()`, so with Frame Style's switch on it still restyled Player / Target / ToT on top of Easy Frames at every apply (grey power fill, round portrait, bar texts). It now returns at once while `NS.EasyFramesOn()` (not even the restore path, which would undo Easy Frames' own changes). The Frame Style tab says so while Easy Frames is on.
+- **Lorti:** "Hide hit numbers on the player portrait" steps aside while Easy Frames runs (it has its own Show hit indicator switches).
+- **Easy Frames tab labels:** an option whose name is used more than once in its group, or is a bare "Font style" / "Font family" / "Font size", is labelled with its tooltip ("Mana bar font size", "Font size of the boss names"). Inventory check against the original option tables: 366 options, 363 drawn (the 3 left out on purpose); the mana bar options (text format, custom text, font style / family / size) are on each frame's page.
+- Tests: `test_easyframes.lua` +6 (Frame Style looks up no frame while Easy Frames is on, and works again with it off; this check fails on 2.39.0; mana / health bar font labels on all 6 frame pages). 92 checks.
+
 ## 2.39.0
 
 - **Easy Frames port** (`Modules\EasyFrames\`, key `easyframes`, Style group, off by default). Easy Frames v1.4.0 for Forever by Mirmidonis, BSD-style license + the author's permission (Discord, Dec 2026); the license notice is kept at the top of every ported file and in `Modules\EasyFrames\LICENSE-EasyFrames.txt`; credited in CREDITS.txt and the TOC.

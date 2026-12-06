@@ -2,9 +2,14 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.39.0**
+**Current version: 2.39.1**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.39.1
+
+- **Easy Frames:** Frame Style no longer draws over Easy Frames' frames when its own switch is on (that was the grey mana bar, the round portrait and the "100% / number" bar text). Lorti's "Hide hit numbers" leaves Easy Frames' own hit indicator switch in charge.
+- **Easy Frames tab:** every font option says what it is for ("Mana bar font size", "Font size of the player name"): in Easy Frames these were all just "Font style / Font family / Font size". `/reload` is enough.
 
 ## What's new in 2.39.0
 

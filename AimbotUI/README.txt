@@ -1,4 +1,4 @@
-AIMBOT UI  v2.39.0  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.39.1  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,14 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.39.1
+  - Easy Frames: fixed Frame Style drawing over Easy Frames' frames when Frame Style's own switch
+    was on (grey mana bar, round portrait, "100% / number" bar text). Lorti's "Hide hit numbers"
+    now leaves Easy Frames' own hit indicator switch in charge.
+  - Easy Frames tab: every font option says what it is for ("Mana bar font size", "Font size of
+    the player name"). The mana bar options are on each frame's page (Player, Target, ...), under
+    "Health and mana bars". /reload is enough.
 
 NEW IN 2.39.0
   - NEW: Easy Frames tab (Style group). Easy Frames by Mirmidonis is now part of Aimbot UI, with

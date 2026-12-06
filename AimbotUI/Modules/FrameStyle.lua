@@ -661,6 +661,9 @@ local function SizeRegion(obj, w, h)
 end
 
 local function ApplyUnit(key)
+    -- 2.39.1: while Easy Frames runs it owns these frames: Frame Style does nothing at all (not
+    -- even its "put the game's look back" path, which would undo Easy Frames' own changes)
+    if EasyFramesOn() then return end
     local s = S()
     local d = UNITS[key]
     local p = Find(key)
@@ -936,6 +939,12 @@ function M.Build(page)
     page:Note("Name above a big health bar with the number, a thin power bar, black borders and a round "
         .. "portrait. The game's frames stay the game's frames: right-click menus and clicking to target keep "
         .. "working. Turning a frame off puts most of it back at once; a /reload restores it fully.")
+    local efNote = page:Note("")
+    local function EfNote()
+        efNote:SetText(EasyFramesOn() and "|cffffa040Easy Frames is on, so Frame Style is off: Easy Frames styles these frames.|r" or "")
+    end
+    table.insert(page.refreshers, EfNote)
+    EfNote()
     page:Check("Player", function() return S().player end, function(v) S().player = v; Re() end)
     page:Check("Target", function() return S().target end, function(v) S().target = v; Re() end)
     page:Check("Target of target", function() return S().tot end, function(v) S().tot = v; Re() end)

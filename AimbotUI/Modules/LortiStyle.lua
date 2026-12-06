@@ -628,10 +628,11 @@ local function ApplyHit()
                 hitHooked[f] = true
                 pcall(hooksecurefunc, f, "Show", function(self)
                     local ss = S()
-                    if ss.enabled and ss.hideHit then self:Hide() end
+                    if ss.enabled and ss.hideHit and not EasyFramesOn() then self:Hide() end
                 end)
             end
-            if s.enabled and s.hideHit then f:Hide() end
+            -- Easy Frames has its own "Show hit indicator" switch for these
+            if s.enabled and s.hideHit and not EasyFramesOn() then f:Hide() end
         end
     end
 end

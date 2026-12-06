@@ -259,6 +259,13 @@ local function RenderLeaf(page, key, opt, inh, path, root)
     local info = Info(path, opt, inh, root)
     local name = Text(opt.name, info)
     local desc = opt.desc and Text(opt.desc, info) or nil
+    -- Easy Frames gives the health and the mana bar fonts the same names ("Font size" twice in one
+    -- group, told apart only by their tooltips and their rows in its own window). Here a name used
+    -- more than once in a group is replaced by the option's tooltip: "Mana bar font size".
+    local generic = (name == "Font style" or name == "Font family" or name == "Font size")
+    if (generic or (inh.repeatedNames and inh.repeatedNames[name])) and desc and desc ~= "" and #desc <= 60 then
+        name = desc:gsub("%.%s*$", ""):gsub("^Set the (%l)", function(c) return c:upper() end)
+    end
     local getter, setter = inh.get, inh.set
     local isHidden = HiddenFn(opt, inh, info)
     local isDisabled = DisabledFn(opt, inh, info)
@@ -363,6 +370,19 @@ function Render(page, opt, inh, path, root, title, isTop)
             card.visible = function() return not hidden() end
         end
     end
+
+    -- names used by more than one option of this group (see RenderLeaf)
+    local seen, repeated = {}, {}
+    for _, e in ipairs(Sorted(opt.args)) do
+        if e.opt.type ~= "group" and e.opt.type ~= "header" and e.opt.type ~= "description" then
+            local n = Text(e.opt.name, Info(path, e.opt, child, root))
+            if n ~= "" then
+                if seen[n] then repeated[n] = true end
+                seen[n] = true
+            end
+        end
+    end
+    child.repeatedNames = repeated
 
     for _, e in ipairs(Sorted(opt.args)) do
       if e.opt.hidden ~= true then            -- options left out for good are not drawn at all
