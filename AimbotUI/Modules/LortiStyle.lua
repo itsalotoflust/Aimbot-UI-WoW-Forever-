@@ -97,7 +97,13 @@ NS.RegisterModule("lorti", M)
 local function S() return NS.db.mod.lorti end
 -- 2.32.0: true when the Frame Style module restyles this unit's frame (Lorti then leaves its
 -- bars, portrait and name strip alone)
-local function Owned(unit) return NS.FrameStyleOwns and NS.FrameStyleOwns(unit) end
+-- 2.39.0: Easy Frames, while it runs, owns every unit frame it styles (Lorti leaves them alone)
+local function EasyFramesOn() return NS.EasyFramesOn and NS.EasyFramesOn() end
+M._t_EasyFramesOn = EasyFramesOn
+local function Owned(unit)
+    if EasyFramesOn() then return true end
+    return NS.FrameStyleOwns and NS.FrameStyleOwns(unit)
+end
 
 ----------------------------------------------------------------------
 -- Helpers
@@ -406,7 +412,7 @@ M._t_NameBgAlpha = NameBgAlpha
 local nameBgHooked = {}
 local nameBgForcing = false
 local function EnforceNameBg(t, unit)
-    if nameBgForcing then return end
+    if nameBgForcing or EasyFramesOn() then return end
     local want = NameBgAlpha(unit)
     if want ~= 0 then return end            -- shown: leave the game's own alpha alone
     nameBgForcing = true
@@ -445,7 +451,8 @@ M._t_ApplyNameBg = ApplyNameBg
 local function ApplyFrameArt()
     local s = S()
     local dark = s.enabled and s.darkFrames
-    Shade(FRAME_ART, dark and s.frameShade or 1)
+    -- Easy Frames colours this art itself (frame border brightness / colour)
+    if not EasyFramesOn() then Shade(FRAME_ART, dark and s.frameShade or 1) end
     Shade(OTHER_ART, dark and s.artShade or 1)
 end
 

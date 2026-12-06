@@ -547,7 +547,16 @@ end
 -- A page with three or more sections shows one area at a time, chosen from the side menu
 -- dropdown. "Pinned" sections (previews) stay on screen.
 
+-- a row or section can hide itself while a setting it depends on is off (row.visible / card.visible)
+local function RowShown(row)
+    if not row.visible then return true end
+    local ok, v = pcall(row.visible)
+    return not ok or v and true or false
+end
+UI._RowShown = RowShown
+
 local function CardShown(self, card)
+    if card.visible and not RowShown(card) then return false end
     if card.pinned or not self.menuMode then return true end
     return self.view == card
 end
@@ -560,12 +569,17 @@ local function LayoutCard(self, card, y, cw)
     local iy = card.title and (card.descText and (UI.classic and 62 or 60) or (UI.classic and 46 or 44)) or 14
     local innerW = cw - 8 - 32
     for _, row in ipairs(card.rows) do
-        local h = row.height(innerW)
-        row.frame:ClearAllPoints()
-        row.frame:SetPoint("TOPLEFT", card.frame, "TOPLEFT", 16, -iy)
-        row.frame:SetPoint("TOPRIGHT", card.frame, "TOPRIGHT", -16, -iy)
-        row.frame:SetHeight(h)
-        iy = iy + h + 8
+        if RowShown(row) then
+            local h = row.height(innerW)
+            row.frame:Show()
+            row.frame:ClearAllPoints()
+            row.frame:SetPoint("TOPLEFT", card.frame, "TOPLEFT", 16, -iy)
+            row.frame:SetPoint("TOPRIGHT", card.frame, "TOPRIGHT", -16, -iy)
+            row.frame:SetHeight(h)
+            iy = iy + h + 8
+        else
+            row.frame:Hide()
+        end
     end
     card.frame:SetHeight(iy + 8)
     return iy + 8 + 14
@@ -630,8 +644,10 @@ local function LayoutCardSharp(self, card, y, cw)
     end
     for _, row in ipairs(card.rows) do
         row.frame:ClearAllPoints()
-        row.frame:Show()
-        if two and row.half then
+        if not RowShown(row) then
+            row.frame:Hide()
+        elseif two and row.half then
+            row.frame:Show()
             local h = row.height(colW)
             if not lineH then
                 row.frame:SetPoint("TOPLEFT", card.frame, "TOPLEFT", PAD, -iy)
@@ -647,6 +663,7 @@ local function LayoutCardSharp(self, card, y, cw)
             row.frame:SetWidth(colW)
             row.frame:SetHeight(h)
         else
+            row.frame:Show()
             if lineH then EndLine(lineH); lineH = nil end
             local h = row.height(innerW)
             row.frame:SetPoint("TOPLEFT", card.frame, "TOPLEFT", PAD, -iy)
@@ -1750,6 +1767,63 @@ function Page:Input(placeholder, onSubmit, buttonText)
     showHint()
     self:Reflow()
     return box, btn
+end
+
+-- A text setting: the label on the left, a box with the current value on the right. Enter saves
+-- the text (set(text)); Escape or clicking away puts the saved value back.
+function Page:TextSetting(label, get, set, desc, boxWidth)
+    set = Undoable(label, get, set)
+    local f, row = AddRow(self, 26, label, true)
+    local holder = CreateFrame("Frame", nil, f)
+    holder:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+    holder:SetSize(boxWidth or (UI.sharp and 128 or 190), UI.sharp and 20 or 22)
+    local edge = holder:CreateTexture(nil, "BACKGROUND")
+    edge:SetAllPoints()
+    edge:SetColorTexture(1, 1, 1, 0.10)
+    local fill = holder:CreateTexture(nil, "BORDER")
+    fill:SetPoint("TOPLEFT", 1, -1)
+    fill:SetPoint("BOTTOMRIGHT", -1, 1)
+    fill:SetColorTexture(0.05, 0.05, 0.06, 1)
+    local box = CreateFrame("EditBox", nil, holder)
+    box:SetPoint("TOPLEFT", holder, "TOPLEFT", 6, -2)
+    box:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", -6, 2)
+    box:SetAutoFocus(false)
+    box:SetMaxLetters(200)
+    SetFontSafe(box, (NS.db and W().fontSize or 12))
+    texts[box] = 0
+    roles[box] = "body"
+    local c = (NS.db and W().text) or { 0.90, 0.90, 0.92 }
+    box:SetTextColor(c[1], c[2], c[3])
+    local fs = UI.Text(f, label, LabelOff())
+    fs:SetPoint("LEFT", f, "LEFT", 0, 0)
+    fs:SetPoint("RIGHT", holder, "LEFT", -12, 0)
+    fs:SetWordWrap(false)
+    LabelTip(f, fs, label)
+    if type(desc) == "string" then Tip(holder, label, desc) end
+    row.kind, row.ctrl, row.fs, row.get, row.set = "text", box, fs, get, set
+    local function refresh()
+        if box:HasFocus() then return end
+        local ok, v = pcall(get)
+        box:SetText(ok and v ~= nil and tostring(v) or "")
+        box:SetCursorPosition(0)
+    end
+    box:SetScript("OnEnterPressed", function()
+        set(box:GetText() or "")
+        box:ClearFocus()
+    end)
+    box:SetScript("OnEscapePressed", function() box:ClearFocus() end)
+    box:SetScript("OnEditFocusGained", function()
+        local a = W().accent
+        edge:SetColorTexture(a[1], a[2], a[3], 1)
+    end)
+    box:SetScript("OnEditFocusLost", function()
+        edge:SetColorTexture(1, 1, 1, 0.10)
+        refresh()
+    end)
+    table.insert(self.refreshers, refresh)
+    refresh()
+    self:Reflow()
+    return box
 end
 
 -- A free-form area (used by the trainer list). The owner calls

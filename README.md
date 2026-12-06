@@ -2,9 +2,14 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.38.2**
+**Current version: 2.39.0**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.39.0
+
+- **New: Easy Frames tab** (Style group). Easy Frames by Mirmidonis, ported into Aimbot UI with the author's permission: coloured, restyled Player, Target, Focus, Pet, Party and Boss frames, with every Easy Frames setting on the tab (General, Player, Target, Focus, Pet, Party, Boss). Off until you turn it on; turning it on or off needs a `/reload`. While it runs, Frame Style is off and Lorti Style leaves those frames alone. If the standalone Easy Frames addon is still enabled, this one stays off (turn the standalone one off in the AddOns list). `/ef` opens the tab.
+  - Left out: Easy Frames' "Limit the number of buffs and debuffs" (it works by writing fields of the game's Target / Focus frames), its Profiles page (Aimbot UI's profiles cover it) and its Language option (English only).
 
 ## What's new in 2.38.2
 

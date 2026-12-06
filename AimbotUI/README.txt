@@ -1,4 +1,4 @@
-AIMBOT UI  v2.38.2  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.39.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,17 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.39.0
+  - NEW: Easy Frames tab (Style group). Easy Frames by Mirmidonis is now part of Aimbot UI, with
+    the author's permission: coloured, restyled player, target, focus, pet, party and boss
+    frames, and every Easy Frames setting is on the tab. It is off until you turn it on; turning
+    it on or off needs a /reload. While it runs, Frame Style is off and Lorti Style leaves those
+    frames alone. If the standalone Easy Frames addon is still enabled this one stays off: turn
+    the standalone one off in the AddOns list. /ef opens the tab.
+    Left out: "Limit the number of buffs and debuffs" (it changes the game's own frames in a way
+    Aimbot UI never does), Easy Frames' profiles (Aimbot UI's profiles cover it) and its
+    language switch (English only).
 
 NEW IN 2.38.2
   - Memory clean-up: Proc Glow, Range Alert and Party Death Alert no longer create throwaway

@@ -33,3 +33,13 @@ which spell on Forever (Data\ProcData.lua) is taken from that addon's per-class 
 of drawing proc art through the game's aura container (so it works while Forever hides buffs from
 addons in combat) was learned from how it draws its spell alerts. The Proc Glow code is new; see
 Data\LICENSE-SpellActivationOverlay.txt.
+
+Easy Frames by Mirmidonis (BSD-style license, and used with the author's written permission given
+to the Aimbot UI author on Discord in December 2026) - the Easy Frames tab. The Easy Frames code
+(Modules\EasyFrames\Main.lua, Config.lua, Core.lua, Player.lua, Target.lua, Focus.lua, Pet.lua,
+Party.lua, Boss.lua, General.lua, Test.lua) is ported from Easy Frames v1.4.0 for Forever, with its
+copyright notice kept at the top of each file. Changes: the Ace3 / LibSharedMedia libraries are
+replaced by Modules\EasyFrames\Shim.lua (new code), its data about the game's frames is kept in a
+side table instead of fields on those frames, and its settings are drawn in the Aimbot UI window
+(Modules\EasyFrames\Module.lua, new code). The frame art and bar textures in media\EasyFrames come
+from Easy Frames. See Modules\EasyFrames\LICENSE-EasyFrames.txt.

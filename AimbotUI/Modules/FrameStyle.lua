@@ -69,7 +69,10 @@ NS.RegisterModule("framestyle", M)
 -- Lets the Lorti module step aside on the frames restyled here (unit: "player", "target",
 -- "targettarget" ...).
 local UNIT_KEY = { player = "player", target = "target", targettarget = "tot" }
+-- Easy Frames (2.39.0) restyles the same frames: while it runs, Frame Style is off.
+local function EasyFramesOn() return NS.EasyFramesOn and NS.EasyFramesOn() end
 function NS.FrameStyleOwns(unit)
+    if EasyFramesOn() then return false end
     local s = NS.db and NS.db.mod and NS.db.mod.framestyle
     local key = UNIT_KEY[unit]
     return (s and s.enabled and key and s[key]) and true or false
@@ -77,7 +80,7 @@ end
 
 local function S() return NS.db.mod.framestyle end
 local IsSecret = NS.IsSecret
-local function On() local s = S(); return s and s.enabled end
+local function On() local s = S(); return s and s.enabled and not EasyFramesOn() end
 M._t_On = On
 
 M.stats = { found = {}, layouts = 0, secretText = 0, errors = 0, lastError = nil }
