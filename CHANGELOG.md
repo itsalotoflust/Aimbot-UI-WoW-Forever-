@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.42.8
+
+- **ItemRack's buttons skinned** (user, /fstack screenshot of `ItemRackButton13`: "can we skin these, so the border is black?"). Lorti Style's `StyleButton` takes an optional `extra` (`on`, `icon`, `hide`), and `ApplyItemRack` runs it on `ItemRackButton0`-`30` with the icon `<name>ItemRackIcon` and fades `<name>Border` (the red frame) and `<name>NormalTexture`. Same look as the action buttons: Lorti gloss border, solid edge in the edge colour (black), dark slot, outer shadow, square crop, Lorti pushed / hover / checked textures. Runs with every button pass (login, loading screens, ADDON_LOADED). New option `itemRack` (default on); off, Lorti buttons off or Masque loaded put ItemRack's look back / leave it alone. Lorti's diagnostics print how many ItemRack buttons were styled.
+- ItemRack has no license file; no ItemRack code was read: only the region names the game's /fstack shows.
+- (Modules/Skin.lua is not in the TOC and unused; Lorti Style is the button skin.)
+- Tests: new `test_lorti_itemrack.lua` (13).
+
 ## 2.42.7
 
 - **"Portrait position" slider** (user: the portrait is too high compared to the health bar frame). New setting `portraitOffset` (player / target / focus, -20 to 20, default 0) in the Bar heights section: the ring piece and the portrait regions move up by `(dh - dm) / 2 + portraitOffset`. A nudge alone (bars at Easy Frames' heights) also draws the art in pieces so the ring can move. The "Easy Frames' heights" button resets it too. Offline measurement of the user's screenshot: the black fill lines up with the box's borders and the portrait's place relative to the bars didn't change from 2.42.5, so how high the portrait should sit is left to the user.

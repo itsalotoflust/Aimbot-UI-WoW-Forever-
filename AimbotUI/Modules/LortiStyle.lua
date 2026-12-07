@@ -46,6 +46,7 @@ local M = {
 
         -- action bars
         buttons      = true,
+        itemRack     = true,               -- 2.42.8: ItemRack's slot buttons get the same look
         gloss        = false,
         shadow       = true,
         slotBack     = true,
@@ -205,9 +206,11 @@ local function MakeShadow(btn, anchor)
     return sh
 end
 
-local function StyleButton(btn)
+-- extra (other addons' buttons): { on = <bool>, icon = <texture>, hide = { <textures to fade> } }
+local function StyleButton(btn, extra)
     local s = S()
     local on = s.enabled and s.buttons and true or false
+    if extra and extra.on ~= nil then on = extra.on and true or false end
     local st = styled[btn]
 
     if not st then
@@ -270,9 +273,14 @@ local function StyleButton(btn)
         local part = btn[key]
         if part and part.SetAlpha then part:SetAlpha(on and 0 or 1) end
     end
+    if extra and extra.hide then
+        for _, part in ipairs(extra.hide) do
+            if type(part) == "table" and part.SetAlpha then pcall(part.SetAlpha, part, on and 0 or 1) end
+        end
+    end
 
     -- icon: square crop, no rounded mask
-    local icon = btn.icon or btn.Icon
+    local icon = (extra and extra.icon) or btn.icon or btn.Icon
     if icon and icon.SetTexCoord then
         local crop = on and s.iconCrop
         if crop then icon:SetTexCoord(0.1, 0.9, 0.1, 0.9) else icon:SetTexCoord(0, 1, 0, 1) end
@@ -338,11 +346,46 @@ local function HookButton(btn)
     end
 end
 
+----------------------------------------------------------------------
+-- 2.42.8: ItemRack's slot buttons (ItemRackButton0 - 30), by the region names the game reports for
+-- them (/fstack: <name>ItemRackIcon, <name>Border, <name>NormalTexture); no ItemRack code read.
+-- Same Lorti look as the action buttons, with ItemRack's red border and slot art faded out. Left to
+-- Masque when Masque is loaded (ItemRack skins itself through it).
+----------------------------------------------------------------------
+local ITEMRACK_MAX = 30
+local function MasqueLoaded()
+    local f = (C_AddOns and C_AddOns.IsAddOnLoaded) or _G.IsAddOnLoaded
+    return (f and f("Masque")) and true or false
+end
+M._t_itemRackSeen = 0
+
+local function ApplyItemRack()
+    local s = S()
+    local on = (s.enabled and s.buttons and s.itemRack and not MasqueLoaded()) and true or false
+    local n = 0
+    for i = 0, ITEMRACK_MAX do
+        local name = "ItemRackButton" .. i
+        local btn = rawget(_G, name)
+        if type(btn) == "table" and btn.CreateTexture and (on or styled[btn]) then
+            StyleButton(btn, {
+                on = on,
+                icon = rawget(_G, name .. "ItemRackIcon") or rawget(_G, name .. "Icon"),
+                hide = { rawget(_G, name .. "Border"), rawget(_G, name .. "NormalTexture") },
+            })
+            n = n + 1
+        end
+    end
+    M._t_itemRackSeen = n
+    return n
+end
+M._t_ApplyItemRack = ApplyItemRack
+
 local function ApplyButtons()
     for _, btn in ipairs(ButtonList()) do
         StyleButton(btn)
         if styled[btn] then HookButton(btn) end
     end
+    ApplyItemRack()
 end
 
 ----------------------------------------------------------------------
@@ -948,6 +991,8 @@ function M:Diagnose()
     else
         NS.Print("  ActionButton1: |cffff4444not found|r")
     end
+    NS.Print(string.format("  ItemRack buttons styled: %d%s", M._t_itemRackSeen or 0,
+        MasqueLoaded() and " (Masque loaded: left to Masque)" or ""))
     NS.Print("  BuffFrame.auraFrames: " .. tostring(BuffFrame and type(BuffFrame.auraFrames) == "table"))
     NS.Print(string.format("  aura icons with borders: %d   showing now: %d   empty slots left alone: %d",
         M.auraStats.skinned, M.auraStats.shown, M.auraStats.skipped))
@@ -981,6 +1026,7 @@ function M.Build(page)
     page:Check("Outer shadow", Bind("shadow"))
     page:Check("Dark slot background", Bind("slotBack"))
     page:Check("Crop icons to a square", Bind("iconCrop"))
+    page:Check("Same look on ItemRack's buttons (black border)", Bind("itemRack"))
     page:Check("Hide action bar background and end caps", Bind("hideBarArt"))
 
     page:Section("Button edge and border", "The solid edge and the color of the border around each button")

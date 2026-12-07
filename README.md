@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.42.7**
+**Current version: 2.42.8**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.42.8
+
+- **Lorti Style skins ItemRack's buttons.** ItemRack's slot buttons get the same look as your action buttons: black border, square-cropped icon, dark slot; ItemRack's red border is hidden. Toggle: Lorti Style → "Same look on ItemRack's buttons". Left alone if Masque is installed. `/reload` is enough.
 
 ## What's new in 2.42.7
 
