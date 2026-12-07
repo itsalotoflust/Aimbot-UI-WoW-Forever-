@@ -1,4 +1,4 @@
-AIMBOT UI  v2.40.0  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.41.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,14 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.41.0
+  - Presets: General tab > Presets > "Use Aimbot's setup" (or /aimbot preset) gives you the
+    author's whole setup in one click: every module, the settings window's look and Easy
+    Frames. It asks first, and works like Import: your muted lists and Privacy name stay yours,
+    logs and caches are not touched, the window stays where it is. Reload afterwards. Movable
+    things are placed for the author's screen; use Toggle UI to move any that sit wrong.
+    Restart the game once (new file).
 
 NEW IN 2.40.0
   - Easy Frames: bar heights. On the Player, Target, Focus, Pet and Boss pages of the Easy Frames

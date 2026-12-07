@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.40.0**
+**Current version: 2.41.0**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.41.0
+
+- **Presets:** General tab > Presets > "Use Aimbot's setup" (or `/aimbot preset`) gives you the author's whole Aimbot UI setup in one click: every module, the settings window's look and Easy Frames. It asks first, works like Import (your muted lists and Privacy name stay yours, logs and caches aren't touched, the window stays put) and offers a reload. Needs a full game restart (new file).
 
 ## What's new in 2.40.0
 

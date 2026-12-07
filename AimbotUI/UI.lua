@@ -2565,6 +2565,17 @@ local function BuildGeneral(page)
             function(v) NS.Mod(key).enabled = v; NS.ApplyModule(key) end)
     end
 
+    -- 2.41.0: ready-made setups (Data\Presets.lua), applied like an import
+    page:Section("Presets", "Ready-made setups in one click")
+    page:Note("A preset replaces all your Aimbot UI settings with a ready-made setup, the same way Import does: "
+        .. "your muted lists and Privacy name stay yours, logs and caches are not touched, and the settings window "
+        .. "stays where it is. Reload afterwards to finish. Positions are the preset author's: on another screen "
+        .. "size some may need moving (Toggle UI).")
+    for _, preset in ipairs((NS.Presets and NS.Presets.list) or {}) do
+        page:Note("|cffffd100" .. preset.name .. "|r  " .. (preset.desc or "") .. "  |cff999999(" .. (preset.made or "") .. ")|r")
+        page:Button("Use " .. preset.name, function() UI.ConfirmPreset(preset.key) end, 260)
+    end
+
     page:Section("Export / Import", "Share your setup or copy it to another account")
     page:Note("Export turns all your Aimbot UI settings into one line of text. Anyone who pastes it into Import "
         .. "gets the same setup. Logs, caches and the whisper inbox are never included.")
@@ -2597,6 +2608,7 @@ local function BuildGeneral(page)
         .. "Every tab has its own Enabled switch and a Reset tab button.")
     page:Note("Commands:  /aimbot  opens the window.   /aimbot <tab>  opens a tab.   "
         .. "/aimbot export  (or  /aimbot export all  with your lists and names)  and  /aimbot import.   "
+        .. "/aimbot preset  applies Aimbot's setup (asks first).   "
         .. "/aimbot <tab> on|off  toggles a module.   /sparkle  toggles Button Flash.   "
         .. "Tabs: lorti, damage, flash, mana, range, trainer, double, memory, mute, fps, privacy, dr, queue, plates, combat, kick, death, repair, talent, timers, loc, autoshot.")
     page:Note("Credits: Lorti UI Classic by Lorti, Chordsy, Macumba, Knall, Jozh, Xyz, Arrone and Redskin. "
@@ -3956,6 +3968,7 @@ SlashCmdList["AIMBOTUI"] = function(msg)
         return
     end
     if a == "import" then UI.ShowImport(); return end
+    if a == "preset" or a == "presets" then UI.ConfirmPreset(b ~= "" and b or "aimbot"); return end
     if a == "clean" or a == "clear" then
         local mm = NS.modules.memory
         if mm and mm.CleanNow then mm:CleanNow(true) else NS.Print("Memory Cleaner is not loaded.") end
@@ -4074,6 +4087,31 @@ StaticPopupDialogs["AIMBOTUI_IMPORT_RELOAD"] = {
     OnAccept = function() ReloadUI() end,
     timeout = 0, whileDead = true, hideOnEscape = true,
 }
+
+-- 2.41.0: presets (Data\Presets.lua)
+StaticPopupDialogs["AIMBOTUI_PRESET"] = {
+    text = "Replace ALL your Aimbot UI settings with \"%s\"?\n\nYour muted lists and Privacy name are kept.",
+    button1 = YES or "Yes", button2 = NO or "No",
+    OnAccept = function(_, data) if data and data.key then UI.ApplyPreset(data.key) end end,
+    timeout = 0, whileDead = true, hideOnEscape = true,
+}
+
+function UI.ApplyPreset(key)
+    if not NS.Presets then return end
+    local applied, presetOrErr = NS.Presets.Apply(key)
+    if not applied then
+        NS.Print("|cffff5555preset:|r " .. tostring(presetOrErr))
+        return
+    end
+    NS.Print(string.format("preset \"%s\" applied: %d module(s) set. Reload to finish.", presetOrErr.name, applied))
+    StaticPopup_Show("AIMBOTUI_IMPORT_RELOAD")
+end
+
+function UI.ConfirmPreset(key)
+    local preset = NS.Presets and NS.Presets.Get(key or "aimbot")
+    if not preset then NS.Print("|cffff5555preset:|r no preset called " .. tostring(key)); return end
+    StaticPopup_Show("AIMBOTUI_PRESET", preset.name, nil, { key = preset.key })
+end
 
 function UI.ShowImport()
     local P = NS.Profiles
