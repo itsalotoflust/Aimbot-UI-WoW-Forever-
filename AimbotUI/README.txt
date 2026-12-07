@@ -1,4 +1,4 @@
-AIMBOT UI  v2.42.1  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.42.2  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,10 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.42.2
+  - Easy Frames bar heights: the frame now really grows with the bars (2.42.0 drew the
+    stretched frame invisibly, so only the black border disappeared). /reload is enough.
 
 NEW IN 2.42.0
   - Easy Frames bar heights now move the frame too: on the Player, Target and Focus frames the

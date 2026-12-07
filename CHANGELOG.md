@@ -2,6 +2,10 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.42.2
+
+- **Easy Frames frame art pieces were invisible** (user's `/aimbot diag`: every piece placed right, top moved up 16, the gap slice 16 high, but alpha 0.0). A texture's alpha is its vertex colour's alpha: once the game's art was faded to 0, `SyncLook` copied `GetVertexColor()`'s alpha 0 onto every piece on the next redraw. Pieces now take r, g, b only, with alpha 1 (`SetVertexColor(r, g, b, 1)` + `SetAlpha(1)`). The test mock now ties SetAlpha to the vertex colour's alpha like the game; the new check (pieces opaque after redraws, the game's art still faded) fails on 2.42.1. 152 checks.
+
 ## 2.42.1
 
 - Easy Frames diagnostics: `/aimbot diag` lists, for the player / target / focus frames, the bar height settings, whether the frame art is drawn in pieces, the art's size / texture coordinates / alpha / colour / layer / parent, the health and mana bars' screen rectangles, and each art piece's shown / visible / alpha / rectangle / layer / colour / texture. (User: the art pieces of 2.42.0 don't show in the game; no error was recorded.)

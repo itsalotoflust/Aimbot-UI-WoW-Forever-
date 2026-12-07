@@ -177,7 +177,10 @@ local function SyncLook(st)
     for _, name in ipairs(PIECES) do
         local p = st.pieces[name]
         if p then
-            if okc and Num(r) then p:SetVertexColor(r, g, b, a or 1) end
+            -- 2.42.2: r, g, b only. A texture's alpha IS its vertex colour's alpha, and the game's art
+            -- is faded to 0 while the pieces show: copying that alpha made every piece invisible.
+            if okc and Num(r) then p:SetVertexColor(r, g, b, 1) end
+            p:SetAlpha(1)
             if okd then p:SetDesaturated(desat and true or false) end
         end
     end
