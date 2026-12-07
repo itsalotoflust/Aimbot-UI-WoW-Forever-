@@ -2,6 +2,10 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.42.1
+
+- Easy Frames diagnostics: `/aimbot diag` lists, for the player / target / focus frames, the bar height settings, whether the frame art is drawn in pieces, the art's size / texture coordinates / alpha / colour / layer / parent, the health and mana bars' screen rectangles, and each art piece's shown / visible / alpha / rectangle / layer / colour / texture. (User: the art pieces of 2.42.0 don't show in the game; no error was recorded.)
+
 ## 2.42.0
 
 - **Frame art grows with the bars** (user: "it's just moving the bar"). `BH.ApplyArt(unit, dh, dm)` for player / target / focus: while a height differs from Easy Frames' own, the art (UI-TargetingFrame-V3 / -Target-V3, 256x120, Easy Frames' texture coordinates, the player's mirrored) is drawn as six textures of our own on the art's parent: ring (u >= 172/256, unmoved), box top (v < 64/120, moved up by the health bar's extra height), a stretched 1-pixel row at v 64 over that gap, box middle (64-88, unmoved), a stretched row at v 88, box bottom (moved down by the mana bar's extra height). Split / cut lines measured from the image and checked with offline renders (x 168 / 172 / 176 / 180 / 184 compared: 172 keeps the ring round and gives the box a right edge). Shorter bars bring the box in, limited to the bar windows. The game's art is faded (SetAlpha 0, kept at 0 by a post-hook) while the pieces show and set back to 1 at Easy Frames' heights; pieces copy colour / desaturation / shown state and are re-laid out after the art's SetVertexColor / SetDesaturated / Show / Hide / SetShown / SetTexCoord / SetSize / SetWidth / SetHeight / SetParent (post-hooks). Pet / Boss (other art): bars only. Port off or textures off: art put back.

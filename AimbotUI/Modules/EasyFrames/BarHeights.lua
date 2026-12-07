@@ -278,6 +278,58 @@ local function HookArt(unit, st)
     end
 end
 
+-- 2.42.1: what /aimbot diag shows about the frame art (to see in the game what the pieces do)
+local function F(v) return Num(v) and string.format("%.1f", v) or tostring(v) end
+local function RegionLine(r)
+    if not r then return "none" end
+    local function call(m, ...) if type(r[m]) ~= "function" then return nil end local ok, a, b, c, d = pcall(r[m], r, ...) if ok then return a, b, c, d end end
+    local layer, sub = call("GetDrawLayer")
+    local cr, cg, cb = call("GetVertexColor")
+    local p = call("GetParent")
+    local pname = p and (call("GetName") and nil) or nil
+    if p and p.GetName then local ok, n = pcall(p.GetName, p); pname = ok and n or nil end
+    local plevel
+    if p and p.GetFrameLevel then local ok, l = pcall(p.GetFrameLevel, p); plevel = ok and l or nil end
+    return string.format("shown %s vis %s alpha %s  L %s B %s T %s R %s  layer %s/%s  color %s,%s,%s  desat %s  parent %s(lvl %s)  tex %s",
+        tostring(call("IsShown")), tostring(call("IsVisible")), F(call("GetAlpha")),
+        F(call("GetLeft")), F(call("GetBottom")), F(call("GetTop")), F(call("GetRight")),
+        tostring(layer), tostring(sub), F(cr), F(cg), F(cb), tostring(call("IsDesaturated")),
+        tostring(pname or "?"), tostring(plevel), tostring(call("GetTexture")))
+end
+function BH.DiagLines()
+    local out = {}
+    local db = DB()
+    out[#out + 1] = string.format("bar heights: running %s  textures %s  applied %d  deferred %s",
+        tostring(EF.running and true or false), tostring(db and db.general and db.general.useEFTextures), BH.applied, tostring(BH.deferred))
+    for _, unit in ipairs({ "player", "target", "focus" }) do
+        local s = db and db[unit] or {}
+        local spec = ART[unit]
+        local tex = spec and spec.tex()
+        local st = artState[unit]
+        out[#out + 1] = string.format("%s: health %s mana %s  art on %s  dh %s dm %s", unit, tostring(s.healthBarHeight),
+            tostring(s.manaBarHeight), tostring(st and st.on), F(st and st.dh), F(st and st.dm))
+        if tex then
+            local l, r, t, b = ArtTexCoords(tex)
+            local okw, w = pcall(tex.GetWidth, tex)
+            local okh, h = pcall(tex.GetHeight, tex)
+            out[#out + 1] = string.format("  art size %s x %s  coords %s %s %s %s", F(okw and w), F(okh and h), F(l), F(r), F(t), F(b))
+            out[#out + 1] = "  art: " .. RegionLine(tex)
+        end
+        local frame = FramesOf(unit)[1]
+        if frame then
+            local health, mana = BarsOf(unit, frame)
+            out[#out + 1] = "  health bar: " .. RegionLine(health)
+            out[#out + 1] = "  mana bar: " .. RegionLine(mana)
+        end
+        if st then
+            for _, name in ipairs(PIECES) do
+                if st.pieces[name] then out[#out + 1] = "  piece " .. name .. ": " .. RegionLine(st.pieces[name]) end
+            end
+        end
+    end
+    return out
+end
+
 -- dh / dm: how much taller the health / mana bar is than Easy Frames' own (frame units)
 function BH.ApplyArt(unit, dh, dm)
     local spec = ART[unit]

@@ -454,4 +454,9 @@ function M:Diagnose()
     for _ in pairs(EF.modules) do n = n + 1 end
     NS.Print(string.format("  parts: %d   options drawn: %d   errors: %d", n, M.stats.options, M.stats.errors))
     if M.stats.lastError then NS.Print("  last error: " .. M.stats.lastError) end
+    if EF.BarHeights and EF.BarHeights.DiagLines then
+        local ok, lines = pcall(EF.BarHeights.DiagLines)
+        if ok then for _, l in ipairs(lines) do NS.Print("  " .. l) end
+        else NS.Print("  bar heights diag error: " .. tostring(lines)) end
+    end
 end

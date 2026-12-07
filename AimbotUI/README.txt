@@ -1,4 +1,4 @@
-AIMBOT UI  v2.42.0  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.42.1  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
