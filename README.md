@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.42.6**
+**Current version: 2.42.7**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.42.7
+
+- **Easy Frames: "Portrait position" slider** in the Bar heights section of the Player, Target and Focus pages. It moves the round portrait up or down, a pixel at a time, so you can line it up with the bars the way you like (0 = centred on the frame). The black fill beside the portrait also scales correctly now. `/reload` is enough.
 
 ## What's new in 2.42.6
 

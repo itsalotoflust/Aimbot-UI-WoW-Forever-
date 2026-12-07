@@ -43,6 +43,9 @@ for _, unit in ipairs(UNITS) do
     if section then
         section.healthBarHeight = 0
         section.manaBarHeight = 0
+        if unit == "player" or unit == "target" or unit == "focus" then
+            section.portraitOffset = 0      -- 2.42.7: the portrait nudged up (+) / down (-), frame units
+        end
     end
 end
 
@@ -171,6 +174,7 @@ local BOX_U = 166 / IMG_W       -- 2.42.5: the box pieces end here (left of the 
 local RING_U0 = 160 / IMG_W     -- ... and the ring piece (ring-only texture) starts here
 local PLAIN_U0, PLAIN_U1 = 100 / IMG_W, 140 / IMG_W   -- a plain stretch of the box's borders
 local FILL_U0, FILL_U1 = 150 / IMG_W, 205 / IMG_W     -- 2.42.6: the black fill, from under the bars to under the portrait
+local FILL_TOP_ROW, FILL_BOT_ROW = 48.5, 95           -- 2.42.7: its top / bottom edge, inside the top / bottom border
 -- the box's three borders: image rows (top, bottom, centre row) of the art
 local BORDER = { top = { 44, 51, 47.5 }, sep = { 77, 84, 80.5 }, bot = { 92, 101, 96.5 } }
 -- where the ring's band starts on its left side, per image row 34..112 (measured from the art; the
@@ -308,9 +312,16 @@ local function Layout(st)
             st.fill = f
         end
         f:SetColorTexture(0, 0, 0, 1)
+        -- 2.42.7: offsets are in the fill frame's units: it gets the art's scale (the unit frame and
+        -- the art's container need not have the same one), else the black block came out too big
+        local fr = st.fillFrame
+        local okA, sA = pcall(function() return tex:GetEffectiveScale() end)
+        local okP, sP = pcall(function() return fr:GetParent():GetEffectiveScale() end)
+        if okA and okP and Num(sA) and Num(sP) and sA > 0 and sP > 0 then pcall(function() fr:SetScale(sA / sP) end) end
         local xa, xb = X(FILL_U0), X(FILL_U1)
-        local yTop = Y(BORDER.top[3] / IMG_H) - dh
-        local yBot = Y(BORDER.bot[3] / IMG_H) + dm
+        -- top / bottom edge inside the borders (their inner halves), so a pixel off never shows
+        local yTop = Y(FILL_TOP_ROW / IMG_H) - dh
+        local yBot = Y(FILL_BOT_ROW / IMG_H) + dm
         f:ClearAllPoints()
         f:SetPoint("TOPLEFT", tex, "TOPLEFT", math.min(xa, xb), -yTop)
         f:SetPoint("BOTTOMRIGHT", tex, "TOPLEFT", math.max(xa, xb), -yBot)
@@ -540,7 +551,7 @@ function BH.ApplyArt(unit, dh, dm, shift)
     st.ringPath = RING_TEX[unit]
     st.fillParent = spec.frame and spec.frame() or nil
     st.dh, st.dm, st.shift = dh or 0, dm or 0, shift or 0
-    local want = math.abs(st.dh) > 0.01 or math.abs(st.dm) > 0.01
+    local want = math.abs(st.dh) > 0.01 or math.abs(st.dm) > 0.01 or math.abs(st.shift) > 0.01
     if want then
         HookArt(unit, st)
         st.on = true
@@ -580,7 +591,8 @@ function BH.ApplyUnit(unit)
         end
         -- the frame art grows with the bars, and the portrait moves to stay centred on the box
         if ART[unit] then
-            local up = (dh - dm) / 2
+            -- 2.42.7: plus the user's own nudge (the "Portrait position" slider)
+            local up = (dh - dm) / 2 + (tonumber(s.portraitOffset) or 0)
             local ok, err = pcall(BH.ApplyArt, unit, dh, dm, up)
             if not ok then NS.ReportError("Easy Frames frame art", err) end
             ok, err = pcall(BH.MovePortrait, unit, up)
@@ -680,8 +692,8 @@ local function HeightOptions(unit, order)
                 type = "description",
                 order = 1,
                 name = "Height of the health and mana bars (Aimbot UI addition). On the Player, Target and Focus "
-                    .. "frames the frame's box grows with the bars and stays centred on the portrait (the round portrait "
-                    .. "ring keeps its shape and place). Pet and Boss frames: the bars only. "
+                    .. "frames the frame's box grows with the bars and the round portrait moves to stay centred on it; "
+                    .. "\"Portrait position\" nudges it up or down from there. Pet and Boss frames: the bars only. "
                     .. "Needs Easy Frames' textures (General page).",
             },
             healthBarHeight = {
@@ -696,13 +708,30 @@ local function HeightOptions(unit, order)
                 min = MIN_H, max = MAX_H, step = 1,
                 get = get("mana"), set = set("mana"),
             },
+            portraitOffset = ART[unit] and {
+                type = "range", order = 3.5, name = "Portrait position",
+                desc = "Moves the round portrait up (more than 0) or down (less than 0), in pixels, to line it up "
+                    .. "with the bars the way you like. 0: centred on the frame's box.",
+                min = -20, max = 20, step = 1,
+                get = function()
+                    local s = DB() and DB()[unit]
+                    return s and tonumber(s.portraitOffset) or 0
+                end,
+                set = function(_, value)
+                    local s = DB() and DB()[unit]
+                    if not s then return end
+                    s.portraitOffset = math.floor((tonumber(value) or 0) + 0.5)
+                    BH.ApplyUnit(unit)
+                end,
+            } or nil,
             reset = {
                 type = "execute", order = 4, name = "Easy Frames' heights",
-                desc = "Put both bars back to Easy Frames' own heights.",
+                desc = "Put both bars back to Easy Frames' own heights (and the portrait in its place).",
                 func = function()
                     local s = DB() and DB()[unit]
                     if not s then return end
                     s.healthBarHeight, s.manaBarHeight = 0, 0
+                    if s.portraitOffset ~= nil then s.portraitOffset = 0 end
                     BH.ApplyUnit(unit)
                 end,
             },

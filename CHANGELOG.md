@@ -2,6 +2,12 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.42.7
+
+- **"Portrait position" slider** (user: the portrait is too high compared to the health bar frame). New setting `portraitOffset` (player / target / focus, -20 to 20, default 0) in the Bar heights section: the ring piece and the portrait regions move up by `(dh - dm) / 2 + portraitOffset`. A nudge alone (bars at Easy Frames' heights) also draws the art in pieces so the ring can move. The "Easy Frames' heights" button resets it too. Offline measurement of the user's screenshot: the black fill lines up with the box's borders and the portrait's place relative to the bars didn't change from 2.42.5, so how high the portrait should sit is left to the user.
+- Gap fill: its frame takes the art's effective scale (`SetScale(art / unit frame)`), so its offsets are in the art's units even if the unit frame and the art's container are scaled differently; its top / bottom edges sit inside the borders (image rows 48.5 / 95) instead of on their centre rows.
+- Tests: `test_easyframes.lua` 181: slider get / set, ring and portrait moved by the nudge, nudge alone, reset, no slider on the pet page, fill scale.
+
 ## 2.42.6
 
 - **Gaps beside the ring filled black** (user, screenshot: the see-through corners above and below where the box meets the ring). While the frame art is drawn in pieces, one opaque black rectangle (`SetColorTexture(0, 0, 0, 1)`) sits on a frame of ours (`CreateFrame("Frame", nil, unitFrame)`, BACKGROUND stratum, level 0, so it hides with the unit frame and is drawn under everything of it: the art container, the portrait and the bars). It spans u 150-205 (from under the bars to under the portrait) and from the box's top border to its bottom border (both centre rows, moving with them), so it only shows through the frame's see-through spots. Hidden with the pieces. Player / target / focus. `/aimbot diag` lists it as "gap fill".
