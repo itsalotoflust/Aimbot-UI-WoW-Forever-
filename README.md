@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.42.5**
+**Current version: 2.42.6**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.42.6
+
+- **Easy Frames bar heights: the gaps beside the portrait are filled in black.** The see-through corners above and below where the frame's box meets the round portrait ring are now dark. `/reload` is enough.
 
 ## What's new in 2.42.5
 

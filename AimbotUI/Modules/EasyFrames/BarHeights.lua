@@ -150,11 +150,14 @@ end
 ----------------------------------------------------------------------
 local ART = {
     player = { path = function() return EF.Media:Fetch("frames", "default") end,
-               tex = function() return PlayerFrame and PlayerFrame.PlayerFrameContainer and PlayerFrame.PlayerFrameContainer.FrameTexture end },
+               tex = function() return PlayerFrame and PlayerFrame.PlayerFrameContainer and PlayerFrame.PlayerFrameContainer.FrameTexture end,
+               frame = function() return rawget(_G, "PlayerFrame") end },
     target = { path = function() return EF.Media:Fetch("frames", "target-frame") end,
-               tex = function() return TargetFrame and TargetFrame.TargetFrameContainer and TargetFrame.TargetFrameContainer.FrameTexture end },
+               tex = function() return TargetFrame and TargetFrame.TargetFrameContainer and TargetFrame.TargetFrameContainer.FrameTexture end,
+               frame = function() return rawget(_G, "TargetFrame") end },
     focus  = { path = function() return EF.Media:Fetch("frames", "target-frame") end,
-               tex = function() return FocusFrame and FocusFrame.TargetFrameContainer and FocusFrame.TargetFrameContainer.FrameTexture end },
+               tex = function() return FocusFrame and FocusFrame.TargetFrameContainer and FocusFrame.TargetFrameContainer.FrameTexture end,
+               frame = function() return rawget(_G, "FocusFrame") end },
 }
 local RING_TEX = {      -- 2.42.5: the ring alone (the box's borders cut away), 256x128 (the art + 8 empty rows)
     player = "Interface\\AddOns\\AimbotUI\\media\\EasyFrames\\TargetingFrame\\UI-TargetingFrame-V3-Ring",
@@ -167,6 +170,7 @@ local SPLIT_U = 172 / IMG_W     -- (2.42.0 - 2.42.4) where the box ended and the
 local BOX_U = 166 / IMG_W       -- 2.42.5: the box pieces end here (left of the ring's edge and its shadow) ...
 local RING_U0 = 160 / IMG_W     -- ... and the ring piece (ring-only texture) starts here
 local PLAIN_U0, PLAIN_U1 = 100 / IMG_W, 140 / IMG_W   -- a plain stretch of the box's borders
+local FILL_U0, FILL_U1 = 150 / IMG_W, 205 / IMG_W     -- 2.42.6: the black fill, from under the bars to under the portrait
 -- the box's three borders: image rows (top, bottom, centre row) of the art
 local BORDER = { top = { 44, 51, 47.5 }, sep = { 77, 84, 80.5 }, bot = { 92, 101, 96.5 } }
 -- where the ring's band starts on its left side, per image row 34..112 (measured from the art; the
@@ -284,6 +288,34 @@ local function Layout(st)
         local noBridge = BRIDGE[name] and not st.ringPath
         p:SetShown(st.shown and not gapPiece and not noBridge)
     end
+    -- 2.42.6: the gaps between the box and the ring (above and below where they meet) filled with
+    -- black. One black rectangle on a frame of ours in the BACKGROUND stratum (a child of the unit
+    -- frame, so it hides with it), under everything of the unit frame: it only shows through where
+    -- the frame is see-through, between the box's top and bottom borders, from under the bars to
+    -- under the portrait.
+    local holder = st.fillParent
+    if holder and type(CreateFrame) == "function" then
+        local f = st.fill
+        if not f then
+            local okf, fr = pcall(CreateFrame, "Frame", nil, holder)
+            if not okf or not fr then return true end
+            pcall(fr.SetFrameStrata, fr, "BACKGROUND")
+            pcall(fr.SetFrameLevel, fr, 0)
+            fr:Show()
+            st.fillFrame = fr
+            f = fr:CreateTexture(nil, "BACKGROUND", nil, -8)
+            if not f then return true end
+            st.fill = f
+        end
+        f:SetColorTexture(0, 0, 0, 1)
+        local xa, xb = X(FILL_U0), X(FILL_U1)
+        local yTop = Y(BORDER.top[3] / IMG_H) - dh
+        local yBot = Y(BORDER.bot[3] / IMG_H) + dm
+        f:ClearAllPoints()
+        f:SetPoint("TOPLEFT", tex, "TOPLEFT", math.min(xa, xb), -yTop)
+        f:SetPoint("BOTTOMRIGHT", tex, "TOPLEFT", math.max(xa, xb), -yBot)
+        f:SetShown(st.shown and st.ringPath and true or false)
+    end
     return true
 end
 
@@ -292,6 +324,7 @@ local function HidePieces(st)
         local p = st.pieces[name]
         if p then p:Hide() end
     end
+    if st.fill then st.fill:Hide() end
 end
 
 local function SetArtAlpha(st, a)
@@ -387,6 +420,7 @@ function BH.DiagLines()
             for _, name in ipairs(PIECES) do
                 if st.pieces[name] then out[#out + 1] = "  piece " .. name .. ": " .. RegionLine(st.pieces[name]) end
             end
+            if st.fill then out[#out + 1] = "  gap fill: " .. RegionLine(st.fill) end
         end
     end
     return out
@@ -504,6 +538,7 @@ function BH.ApplyArt(unit, dh, dm, shift)
     end
     st.path = spec.path()
     st.ringPath = RING_TEX[unit]
+    st.fillParent = spec.frame and spec.frame() or nil
     st.dh, st.dm, st.shift = dh or 0, dm or 0, shift or 0
     local want = math.abs(st.dh) > 0.01 or math.abs(st.dm) > 0.01
     if want then

@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.42.6
+
+- **Gaps beside the ring filled black** (user, screenshot: the see-through corners above and below where the box meets the ring). While the frame art is drawn in pieces, one opaque black rectangle (`SetColorTexture(0, 0, 0, 1)`) sits on a frame of ours (`CreateFrame("Frame", nil, unitFrame)`, BACKGROUND stratum, level 0, so it hides with the unit frame and is drawn under everything of it: the art container, the portrait and the bars). It spans u 150-205 (from under the bars to under the portrait) and from the box's top border to its bottom border (both centre rows, moving with them), so it only shows through the frame's see-through spots. Hidden with the pieces. Player / target / focus. `/aimbot diag` lists it as "gap fill".
+- Tests: `test_easyframes.lua` 173: colour, parent / stratum, rectangle, shown and hidden.
+
 ## 2.42.5
 
 - **Frame joined to the portrait** (user, screenshot on 2.42.4: a gap between the box's top-left corner and the ring; asked whether it could just be attached to the portrait). Positions were already relative; the gap was the art: in UI-TargetingFrame-V3 the box's top border runs into the ring at image row ~47 (x 172-191 belong to the ring piece), so once the box top rose more than the ring (by (dh + dm) / 2 relative to it) the border stopped at x 172 while its end stayed with the ring. Now:
