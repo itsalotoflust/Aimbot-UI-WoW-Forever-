@@ -42,4 +42,6 @@ copyright notice kept at the top of each file. Changes: the Ace3 / LibSharedMedi
 replaced by Modules\EasyFrames\Shim.lua (new code), its data about the game's frames is kept in a
 side table instead of fields on those frames, and its settings are drawn in the Aimbot UI window
 (Modules\EasyFrames\Module.lua, new code). The frame art and bar textures in media\EasyFrames come
-from Easy Frames. See Modules\EasyFrames\LICENSE-EasyFrames.txt.
+from Easy Frames; UI-TargetingFrame-V3-Ring.tga and UI-TargetingFrame-Target-V3-Ring.tga are
+Easy Frames' frame art with the box's borders cut away (for the bar heights). See
+Modules\EasyFrames\LICENSE-EasyFrames.txt.

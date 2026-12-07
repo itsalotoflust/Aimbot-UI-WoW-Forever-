@@ -156,13 +156,41 @@ local ART = {
     focus  = { path = function() return EF.Media:Fetch("frames", "target-frame") end,
                tex = function() return FocusFrame and FocusFrame.TargetFrameContainer and FocusFrame.TargetFrameContainer.FrameTexture end },
 }
+local RING_TEX = {      -- 2.42.5: the ring alone (the box's borders cut away), 256x128 (the art + 8 empty rows)
+    player = "Interface\\AddOns\\AimbotUI\\media\\EasyFrames\\TargetingFrame\\UI-TargetingFrame-V3-Ring",
+    target = "Interface\\AddOns\\AimbotUI\\media\\EasyFrames\\TargetingFrame\\UI-TargetingFrame-Target-V3-Ring",
+    focus  = "Interface\\AddOns\\AimbotUI\\media\\EasyFrames\\TargetingFrame\\UI-TargetingFrame-Target-V3-Ring",
+}
+local RING_VSCALE = 120 / 128
 local IMG_W, IMG_H = 256, 120
-local SPLIT_U = 172 / IMG_W
+local SPLIT_U = 172 / IMG_W     -- (2.42.0 - 2.42.4) where the box ended and the ring began
+local BOX_U = 166 / IMG_W       -- 2.42.5: the box pieces end here (left of the ring's edge and its shadow) ...
+local RING_U0 = 160 / IMG_W     -- ... and the ring piece (ring-only texture) starts here
+local PLAIN_U0, PLAIN_U1 = 100 / IMG_W, 140 / IMG_W   -- a plain stretch of the box's borders
+-- the box's three borders: image rows (top, bottom, centre row) of the art
+local BORDER = { top = { 44, 51, 47.5 }, sep = { 77, 84, 80.5 }, bot = { 92, 101, 96.5 } }
+-- where the ring's band starts on its left side, per image row 34..112 (measured from the art; the
+-- same in both textures). A border joins the ring 4 px into the band, under the ring.
+local BAND_FIRST = 34
+local BAND = { 202, 198, 196, 194, 192, 190, 189, 187, 186, 185, 183, 182, 180, 179, 179, 178, 177, 177, 176, 175,
+    175, 174, 174, 173, 173, 173, 172, 172, 172, 172, 171, 171, 171, 171, 171, 171, 171, 170, 170, 170,
+    170, 170, 170, 171, 170, 171, 171, 171, 171, 171, 172, 172, 172, 173, 173, 173, 174, 174, 175, 175,
+    176, 177, 177, 178, 179, 180, 181, 181, 182, 184, 185, 186, 187, 189, 190, 192, 194, 197, 200 }
+local function BandEndU(row)
+    row = math.max(34, math.min(112, row))
+    local r0 = math.floor(row)
+    local r1 = math.min(112, r0 + 1)
+    local x0, x1 = BAND[r0 - BAND_FIRST + 1], BAND[r1 - BAND_FIRST + 1]
+    local x = x0 + (x1 - x0) * (row - r0)
+    return (x + 4) / IMG_W
+end
+BH._BandEndU = BandEndU
 local CUT1_V, CUT2_V = 64 / IMG_H, 88 / IMG_H
 local ROW_V = 1 / IMG_H
 local MAX_SHRINK1_V = (64 - 53) / IMG_H     -- a shorter health bar: the box top may come down to the health window
 local MAX_SHRINK2_V = (88 - 85) / IMG_H     -- a shorter mana bar: the box bottom may come up to the mana window
-local PIECES = { "ring", "top", "s1", "mid", "s2", "bot" }
+local PIECES = { "ring", "top", "s1", "mid", "s2", "bot", "btop", "bsep", "bbot" }
+local BRIDGE = { btop = true, bsep = true, bbot = true }
 
 local artState = {}            -- unit -> { tex, pieces = {}, on = bool, dh, dm, hooked }
 BH._artState = artState
@@ -205,16 +233,32 @@ local function Layout(st)
     local dh = math.max(st.dh, -MAX_SHRINK1_V * pxPerV)
     local dm = math.max(st.dm, -MAX_SHRINK2_V * pxPerV)
     local up = st.shift or 0       -- 2.42.4: the ring (with the portrait) moves up by this, centred on the box
+    local rowU = pxPerV / IMG_H    -- frame units per image row
+    -- 2.42.5: the ring piece is the ring alone; each box border is carried on by a plain border
+    -- strip ("bridge", under the ring) from the box to the ring's band at the height where it now
+    -- meets the ring, so the box stays joined to the portrait whatever the heights.
+    local function Bridge(which, move)          -- move: how far the border moved up (frame units)
+        local bd = BORDER[which]
+        local rowInRing = bd[3] - (move - up) / rowU
+        return { BOX_U, BandEndU(rowInRing), bd[1] / IMG_H, bd[2] / IMG_H, Y(bd[1] / IMG_H) - move, Y(bd[2] / IMG_H) - move,
+                 PLAIN_U0, PLAIN_U1 }
+    end
     local spec = {
-        ring = { SPLIT_U, uMax, t, b, Y(t) - up, Y(b) - up },
-        top  = { uMin, SPLIT_U, t, CUT1_V, Y(t) - dh, Y(CUT1_V) - dh },
-        s1   = { uMin, SPLIT_U, CUT1_V, CUT1_V + ROW_V, Y(CUT1_V) - dh, Y(CUT1_V) },
-        mid  = { uMin, SPLIT_U, CUT1_V, CUT2_V, Y(CUT1_V), Y(CUT2_V) },
-        s2   = { uMin, SPLIT_U, CUT2_V, CUT2_V + ROW_V, Y(CUT2_V), Y(CUT2_V) + dm },
-        bot  = { uMin, SPLIT_U, CUT2_V, b, Y(CUT2_V) + dm, Y(b) + dm },
+        ring = { RING_U0, uMax, t, b, Y(t) - up, Y(b) - up, nil, nil, st.ringPath, RING_VSCALE },
+        top  = { uMin, BOX_U, t, CUT1_V, Y(t) - dh, Y(CUT1_V) - dh },
+        s1   = { uMin, BOX_U, CUT1_V, CUT1_V + ROW_V, Y(CUT1_V) - dh, Y(CUT1_V) },
+        mid  = { uMin, BOX_U, CUT1_V, CUT2_V, Y(CUT1_V), Y(CUT2_V) },
+        s2   = { uMin, BOX_U, CUT2_V, CUT2_V + ROW_V, Y(CUT2_V), Y(CUT2_V) + dm },
+        bot  = { uMin, BOX_U, CUT2_V, b, Y(CUT2_V) + dm, Y(b) + dm },
+        btop = Bridge("top", dh),
+        bsep = Bridge("sep", 0),
+        bbot = Bridge("bot", -dm),
     }
+    if not st.ringPath then spec.ring = { SPLIT_U, uMax, t, b, Y(t) - up, Y(b) - up } end   -- (no ring-only texture)
     local parent = tex:GetParent()
     local layer, sub = tex:GetDrawLayer()
+    sub = sub or 0
+    local bridgeSub = (sub > -8) and (sub - 1) or sub     -- the bridges go under the ring
     local path = st.path
     for _, name in ipairs(PIECES) do
         local p = st.pieces[name]
@@ -223,19 +267,22 @@ local function Layout(st)
             st.pieces[name] = p
         end
         if p:GetParent() ~= parent then p:SetParent(parent) end
-        p:SetDrawLayer(layer or "ARTWORK", sub or 0)
-        p:SetTexture(path)
         local sp = spec[name]
+        p:SetDrawLayer(layer or "ARTWORK", BRIDGE[name] and bridgeSub or sub)
+        p:SetTexture(sp[9] or path)
         local ua, ub, v0, v1, yTop, yBot = sp[1], sp[2], sp[3], sp[4], sp[5], sp[6]
+        local tua, tub = sp[7] or ua, sp[8] or ub
+        local vs = sp[10] or 1
         local xa, xb = X(ua), X(ub)
-        local left, right, tl, tr = xa, xb, ua, ub
-        if xb < xa then left, right, tl, tr = xb, xa, ub, ua end
+        local left, right, tl, tr = xa, xb, tua, tub
+        if xb < xa then left, right, tl, tr = xb, xa, tub, tua end
         p:ClearAllPoints()
         p:SetPoint("TOPLEFT", tex, "TOPLEFT", left, -yTop)
         p:SetPoint("BOTTOMRIGHT", tex, "TOPLEFT", right, -yBot)
-        p:SetTexCoord(tl, tr, v0, v1)
+        p:SetTexCoord(tl, tr, v0 * vs, v1 * vs)
         local gapPiece = (name == "s1" and dh <= 0) or (name == "s2" and dm <= 0)
-        p:SetShown(st.shown and not gapPiece)
+        local noBridge = BRIDGE[name] and not st.ringPath
+        p:SetShown(st.shown and not gapPiece and not noBridge)
     end
     return true
 end
@@ -456,6 +503,7 @@ function BH.ApplyArt(unit, dh, dm, shift)
         artState[unit] = st
     end
     st.path = spec.path()
+    st.ringPath = RING_TEX[unit]
     st.dh, st.dm, st.shift = dh or 0, dm or 0, shift or 0
     local want = math.abs(st.dh) > 0.01 or math.abs(st.dm) > 0.01
     if want then

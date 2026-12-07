@@ -2,6 +2,15 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.42.5
+
+- **Frame joined to the portrait** (user, screenshot on 2.42.4: a gap between the box's top-left corner and the ring; asked whether it could just be attached to the portrait). Positions were already relative; the gap was the art: in UI-TargetingFrame-V3 the box's top border runs into the ring at image row ~47 (x 172-191 belong to the ring piece), so once the box top rose more than the ring (by (dh + dm) / 2 relative to it) the border stopped at x 172 while its end stayed with the ring. Now:
+  - The ring piece uses a ring-only texture (new `media/EasyFrames/TargetingFrame/UI-TargetingFrame-V3-Ring.tga` and `-Target-V3-Ring.tga`, 256x128: the art plus 8 empty rows, with everything left of the ring's centre outside a 41 px circle around (211, 73.5) cut away, edge anti-aliased), starting at u 160/256; its v coordinates are scaled by 120/128.
+  - The box pieces end at u 166/256 (left of the ring's edge and its shadow, so no ghost of the ring's edge moves with the box).
+  - Three border strips ("bridges": `btop`, `bsep`, `bbot`), a plain stretch of each border (u 100-140, image rows 44-51 / 77-84 / 92-101) stretched from the box to 4 px into the ring's band at the row where the border now meets the ring (`BAND`, where the band starts per image row 34-112, measured from the ring-only art, identical in both textures; `BandEndU` interpolates and clamps). They move with their border and sit one sublevel under the ring. Without a ring-only texture the 2.42.4 split is used and no strips are shown.
+  - Checked with offline renders of the Lua layout (health +6 / mana +4 and health +16): all three borders meet the ring.
+- Tests: `test_easyframes.lua` 167: ring-only texture and scaled v, top / bottom strip ends and heights, strips under the ring and shown, band lookup clamped.
+
 ## 2.42.4
 
 - **Only the health bar changes; the portrait follows** (user, on 2.42.3: "it is moving the power bar as well, I need it to just move the HEALTH bar and also adjust it to fit the portrait frame"). The bar block shift is gone: `PlaceBar(..., shift 0)`, so a taller health bar grows up from its bottom edge and the mana bar stays exactly where Easy Frames put it (a taller mana bar grows down from its top edge). The art's box pieces no longer shift: the box top moves up with the health bar, the bottom down with the mana bar. Instead the ring piece and the portrait move up by `(health's extra - mana's extra) / 2`, so the portrait stays centred on the box.
