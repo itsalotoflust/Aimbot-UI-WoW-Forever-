@@ -87,6 +87,11 @@ local function Start()
     for _, mod in ipairs(EF.orderedModules) do Call(mod, "OnInitialize", mod.moduleName .. " setup") end
     Call(EF, "OnEnable", "start")
     for _, mod in ipairs(EF.orderedModules) do Call(mod, "OnEnable", mod.moduleName) end
+    -- Aimbot UI's bar heights (BarHeights.lua), once every part has laid out its bars
+    if EF.BarHeights then
+        local ok, err = pcall(EF.BarHeights.ApplyAll)
+        if not ok then NS.ReportError("Easy Frames bar heights", err) end
+    end
     -- Easy Frames' slash commands, only while it runs (the standalone addon has the same ones)
     if not EF.commandsRegistered then
         EF.commandsRegistered = true

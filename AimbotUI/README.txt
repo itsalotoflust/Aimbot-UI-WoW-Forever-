@@ -1,4 +1,4 @@
-AIMBOT UI  v2.39.3  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.40.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,13 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.40.0
+  - Easy Frames: bar heights. On the Player, Target, Focus, Pet and Boss pages of the Easy Frames
+    tab there is a new "Bar heights" section: health bar height, mana bar height, and a button to
+    go back to Easy Frames' own heights. Nothing changes until you move a slider. Easy Frames'
+    frame art has fixed slots, so taller bars run past the border and shorter ones leave a gap.
+    Party frames are not included. Restart the game once (new file).
 
 NEW IN 2.39.3
   - Fixed the "AimbotUI tried to call the protected function SpellStopCasting()" error when

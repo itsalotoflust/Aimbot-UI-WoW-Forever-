@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.39.3**
+**Current version: 2.40.0**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.40.0
+
+- **Easy Frames: bar heights.** A new "Bar heights" section on the Player, Target, Focus, Pet and Boss pages of the Easy Frames tab: health bar height and mana bar height (4 to 40), plus a button to go back to Easy Frames' own heights. Nothing changes until you move a slider. Easy Frames' frame art has fixed slots, so taller bars run past the border and shorter ones leave a gap. Party frames aren't included (they use the game's own bars). Needs a full game restart (new file).
 
 ## What's new in 2.39.3
 
