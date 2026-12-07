@@ -9,8 +9,8 @@
   What is resized: the bars Easy Frames draws itself (its health bars, the player / pet / boss mana
   bars) with their fixed-height overlays (max health loss bar, heal absorb edges), and the game's
   own Target / Focus mana bar, which Easy Frames already sizes and places (FitTargetManaBar).
-  Every bar has one anchor point, so a bar anchored at its top grows down; the Target / Focus
-  health bars are anchored at their centre and grow both ways. Party frames keep the game's own
+  Health bars grow up from their bottom edge (2.41.1: their anchor is moved up by the added
+  height), so they never cover the mana bar; mana bars grow down from their top edge. Party frames keep the game's own
   bars, which are fixed inside their frames: not included.
 
   Heights are put back right after each place where Easy Frames sizes the bars
@@ -48,6 +48,34 @@ local BH = { applied = 0, deferred = false }
 EF.BarHeights = BH
 
 local original = setmetatable({}, { __mode = "k" })   -- bar -> Easy Frames' height, before ours
+local basePoint = setmetatable({}, { __mode = "k" })  -- bar -> Easy Frames' anchor { point, rel, relPoint, x, y }
+local ourPoint = setmetatable({}, { __mode = "k" })   -- bar -> the anchor we last set (to tell it from Easy Frames')
+
+local function Num(v) return type(v) == "number" and not (NS.IsSecret and NS.IsSecret(v)) end
+
+-- 2.41.1: health bars grow UP from their bottom edge, so a taller health bar never covers the mana
+-- bar below it. The bar keeps Easy Frames' one anchor; only its y offset moves: by the added height
+-- for a top anchor (Player), by half of it for a centre / side anchor (Target, Focus), not at all
+-- for a bottom anchor (Pet, Boss: they already grow up). When Easy Frames places the bar again
+-- (a loading screen, a shapeshift), its new anchor becomes the base, so the shift never adds up.
+local function KeepBottom(bar, base, h)
+    local ok, point, rel, relPoint, x, y = pcall(bar.GetPoint, bar, 1)
+    if not ok or not point or not Num(x) or not Num(y) then return end
+    local last = ourPoint[bar]
+    local isOurs = last and last[1] == point and last[2] == rel and last[3] == relPoint
+        and math.abs(last[4] - x) < 0.01 and math.abs(last[5] - y) < 0.01
+    if not isOurs then basePoint[bar] = { point, rel, relPoint, x, y } end
+    local b = basePoint[bar]
+    if not b then return end
+    local d = h - base
+    local up = 0
+    if b[1]:find("TOP") then up = d
+    elseif not b[1]:find("BOTTOM") then up = d / 2 end
+    local ny = b[5] + up
+    if pcall(bar.SetPoint, bar, b[1], b[2], b[3], b[4], ny) then
+        ourPoint[bar] = { b[1], b[2], b[3], b[4], ny }
+    end
+end
 
 local function DB() return EF.db and EF.db.profile end
 
@@ -82,7 +110,7 @@ end
 
 local function Valid(bar) return type(bar) == "table" and bar.SetHeight and bar.GetHeight end
 
-local function SetBarHeight(bar, value)
+local function SetBarHeight(bar, value, growUp)
     if not Valid(bar) then return end
     if original[bar] == nil then
         local ok, h = pcall(bar.GetHeight, bar)
@@ -91,6 +119,7 @@ local function SetBarHeight(bar, value)
     local h = (value and value > 0) and value or original[bar]
     if h then
         pcall(bar.SetHeight, bar, h)
+        if growUp and original[bar] and bar.GetPoint and bar.SetPoint then KeepBottom(bar, original[bar], h) end
         BH.applied = BH.applied + 1
     end
 end
@@ -110,7 +139,7 @@ function BH.ApplyUnit(unit)
     if not s then return end
     for _, frame in ipairs(FramesOf(unit)) do
         local health, mana, extras = BarsOf(unit, frame)
-        SetBarHeight(health, s.healthBarHeight)
+        SetBarHeight(health, s.healthBarHeight, true)
         for _, x in ipairs(extras) do SetBarHeight(x, s.healthBarHeight) end
         SetBarHeight(mana, s.manaBarHeight)
     end
@@ -205,8 +234,10 @@ local function HeightOptions(unit, order)
             note = {
                 type = "description",
                 order = 1,
-                name = "Height of the health and mana bars (Aimbot UI addition). Easy Frames' frame art has fixed slots: "
-                    .. "taller bars run past the frame border, shorter ones leave a gap. Needs Easy Frames' textures (General page).",
+                name = "Height of the health and mana bars (Aimbot UI addition). Health bars grow upward and mana bars "
+                    .. "downward, so they never cover each other. The frame art itself does not stretch (its round portrait "
+                    .. "ring would turn oval): to make the whole frame bigger, use the game's Edit Mode (frame size). "
+                    .. "Needs Easy Frames' textures (General page).",
             },
             healthBarHeight = {
                 type = "range", order = 2, name = "Health bar height",

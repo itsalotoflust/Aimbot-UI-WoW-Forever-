@@ -1,4 +1,4 @@
-AIMBOT UI  v2.41.0  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.41.1  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.41.1
+  - Easy Frames bar heights: a taller health bar now grows upward instead of covering the mana
+    bar; mana bars grow downward. The frame art does not stretch (the round portrait ring would
+    turn oval); to make a whole frame bigger, use the game's Edit Mode. /reload is enough.
 
 NEW IN 2.41.0
   - Presets: General tab > Presets > "Use Aimbot's setup" (or /aimbot preset) gives you the

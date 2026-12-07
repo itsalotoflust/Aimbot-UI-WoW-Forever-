@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.41.1
+
+- **Bar heights grew into the mana bar** (user's screenshot, player health at 40): health bars now keep their bottom edge. `KeepBottom` moves the bar's single Easy Frames anchor up by the added height (top anchor: Player), by half (centre / side anchor: Target, Focus) or not at all (bottom anchor: Pet, Boss, which already grew up). Easy Frames' anchor is the base; the anchor we last set is remembered, so re-applying never adds up, and when Easy Frames places the bar again its new anchor becomes the base. 0 puts back Easy Frames' height and place. Mana bars unchanged (top anchors: they grow down). The tab's note says so and points to Edit Mode for a bigger frame (the art isn't stretched).
+- Tests: `test_easyframes.lua` 134 (+8): player bar moved up by the added height and not further on re-apply, re-based after Easy Frames re-places it, restored at 0; target moved up by half; pet not moved; mana not moved.
+
 ## 2.41.0
 
 - **Presets** (`Data\Presets.lua`, after Profiles.lua in the TOC): `NS.Presets.list` / `Get(key)` / `Apply(key)`. A preset is an Export string (`!AUI1!`, checksum-verified, our own parser) kept in the addon and applied with `NS.Profiles.Decode` + `Apply`, so the import rules hold: every module replaced (unmentioned settings back to default), RUNTIME logs / caches untouched, PERSONAL lists and names kept, window position kept. "Aimbot's setup" = the author's saved settings (SavedVariables of 6 Dec 2026 18:19) exported by Aimbot UI's own `Profiles.Export(false)` offline: all 31 modules (26 changed), 11 window settings, no lists or names; 13.5 KB.
