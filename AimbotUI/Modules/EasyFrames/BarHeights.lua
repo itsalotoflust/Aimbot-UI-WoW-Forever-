@@ -11,7 +11,8 @@
   own Target / Focus mana bar, which Easy Frames already sizes and places (FitTargetManaBar).
   Health bars grow up from their bottom edge (2.41.1: their anchor is moved up by the added
   height), so they never cover the mana bar; mana bars grow down from their top edge. On the
-  Player / Target / Focus frames the frame art's box grows with them (2.42.0, see below). Party frames keep the game's own
+  Player / Target / Focus frames the frame art's box grows with them (2.42.0, see below), and
+  the whole bar block moves by half the growth so the box stays centred on the portrait (2.42.3). Party frames keep the game's own
   bars, which are fixed inside their frames: not included.
 
   Heights are put back right after each place where Easy Frames sizes the bars
@@ -59,7 +60,10 @@ local function Num(v) return type(v) == "number" and not (NS.IsSecret and NS.IsS
 -- for a top anchor (Player), by half of it for a centre / side anchor (Target, Focus), not at all
 -- for a bottom anchor (Pet, Boss: they already grow up). When Easy Frames places the bar again
 -- (a loading screen, a shapeshift), its new anchor becomes the base, so the shift never adds up.
-local function KeepBottom(bar, base, h)
+-- 2.42.3: keepBottom = true for health bars (they grow up), false for mana bars (they grow down);
+-- shift = how far down the whole bar block moves so that, on the frames whose art grows (player,
+-- target, focus), the box stays centred on the portrait: (health's extra height - mana's) / 2.
+local function PlaceBar(bar, base, h, keepBottom, shift)
     local ok, point, rel, relPoint, x, y = pcall(bar.GetPoint, bar, 1)
     if not ok or not point or not Num(x) or not Num(y) then return end
     local last = ourPoint[bar]
@@ -69,10 +73,11 @@ local function KeepBottom(bar, base, h)
     local b = basePoint[bar]
     if not b then return end
     local d = h - base
-    local up = 0
-    if b[1]:find("TOP") then up = d
-    elseif not b[1]:find("BOTTOM") then up = d / 2 end
-    local ny = b[5] + up
+    local frac = 0                                   -- where the anchor sits on the bar: 1 top, 0.5 middle, 0 bottom
+    if b[1]:find("TOP") then frac = 1
+    elseif not b[1]:find("BOTTOM") then frac = 0.5 end
+    local up = keepBottom and (frac * d) or ((frac - 1) * d)
+    local ny = b[5] + up - (shift or 0)
     if pcall(bar.SetPoint, bar, b[1], b[2], b[3], b[4], ny) then
         ourPoint[bar] = { b[1], b[2], b[3], b[4], ny }
     end
@@ -111,7 +116,7 @@ end
 
 local function Valid(bar) return type(bar) == "table" and bar.SetHeight and bar.GetHeight end
 
-local function SetBarHeight(bar, value, growUp)
+local function SetBarHeight(bar, value)
     if not Valid(bar) then return end
     if original[bar] == nil then
         local ok, h = pcall(bar.GetHeight, bar)
@@ -120,7 +125,6 @@ local function SetBarHeight(bar, value, growUp)
     local h = (value and value > 0) and value or original[bar]
     if h then
         pcall(bar.SetHeight, bar, h)
-        if growUp and original[bar] and bar.GetPoint and bar.SetPoint then KeepBottom(bar, original[bar], h) end
         BH.applied = BH.applied + 1
     end
 end
@@ -200,13 +204,14 @@ local function Layout(st)
     -- the gaps, in frame units (negative: the box gets shorter, limited to its windows)
     local dh = math.max(st.dh, -MAX_SHRINK1_V * pxPerV)
     local dm = math.max(st.dm, -MAX_SHRINK2_V * pxPerV)
+    local sh = st.shift or 0       -- the box moves down by this, so it stays centred on the ring
     local spec = {
         ring = { SPLIT_U, uMax, t, b, Y(t), Y(b) },
-        top  = { uMin, SPLIT_U, t, CUT1_V, Y(t) - dh, Y(CUT1_V) - dh },
-        s1   = { uMin, SPLIT_U, CUT1_V, CUT1_V + ROW_V, Y(CUT1_V) - dh, Y(CUT1_V) },
-        mid  = { uMin, SPLIT_U, CUT1_V, CUT2_V, Y(CUT1_V), Y(CUT2_V) },
-        s2   = { uMin, SPLIT_U, CUT2_V, CUT2_V + ROW_V, Y(CUT2_V), Y(CUT2_V) + dm },
-        bot  = { uMin, SPLIT_U, CUT2_V, b, Y(CUT2_V) + dm, Y(b) + dm },
+        top  = { uMin, SPLIT_U, t, CUT1_V, Y(t) - dh + sh, Y(CUT1_V) - dh + sh },
+        s1   = { uMin, SPLIT_U, CUT1_V, CUT1_V + ROW_V, Y(CUT1_V) - dh + sh, Y(CUT1_V) + sh },
+        mid  = { uMin, SPLIT_U, CUT1_V, CUT2_V, Y(CUT1_V) + sh, Y(CUT2_V) + sh },
+        s2   = { uMin, SPLIT_U, CUT2_V, CUT2_V + ROW_V, Y(CUT2_V) + sh, Y(CUT2_V) + dm + sh },
+        bot  = { uMin, SPLIT_U, CUT2_V, b, Y(CUT2_V) + dm + sh, Y(b) + dm + sh },
     }
     local parent = tex:GetParent()
     local layer, sub = tex:GetDrawLayer()
@@ -334,7 +339,7 @@ function BH.DiagLines()
 end
 
 -- dh / dm: how much taller the health / mana bar is than Easy Frames' own (frame units)
-function BH.ApplyArt(unit, dh, dm)
+function BH.ApplyArt(unit, dh, dm, shift)
     local spec = ART[unit]
     if not spec then return end
     local tex = spec.tex()
@@ -345,7 +350,7 @@ function BH.ApplyArt(unit, dh, dm)
         artState[unit] = st
     end
     st.path = spec.path()
-    st.dh, st.dm = dh or 0, dm or 0
+    st.dh, st.dm, st.shift = dh or 0, dm or 0, shift or 0
     local want = math.abs(st.dh) > 0.01 or math.abs(st.dm) > 0.01
     if want then
         HookArt(unit, st)
@@ -371,14 +376,22 @@ function BH.ApplyUnit(unit)
     if not s then return end
     for _, frame in ipairs(FramesOf(unit)) do
         local health, mana, extras = BarsOf(unit, frame)
-        SetBarHeight(health, s.healthBarHeight, true)
+        SetBarHeight(health, s.healthBarHeight)
         for _, x in ipairs(extras) do SetBarHeight(x, s.healthBarHeight) end
         SetBarHeight(mana, s.manaBarHeight)
+        local dh = (s.healthBarHeight and s.healthBarHeight > 0 and Valid(health) and original[health]) and (s.healthBarHeight - original[health]) or 0
+        local dm = (s.manaBarHeight and s.manaBarHeight > 0 and Valid(mana) and original[mana]) and (s.manaBarHeight - original[mana]) or 0
+        -- the box stays centred on the portrait (frames whose art grows); Pet / Boss: no shift
+        local shift = ART[unit] and (dh - dm) / 2 or 0
+        if Valid(health) and original[health] and health.GetPoint and health.SetPoint then
+            PlaceBar(health, original[health], original[health] + dh, true, shift)
+        end
+        if Valid(mana) and original[mana] and mana.GetPoint and mana.SetPoint then
+            PlaceBar(mana, original[mana], original[mana] + dm, false, shift)
+        end
         -- the frame art grows with the bars (player / target / focus)
         if ART[unit] then
-            local dh = (s.healthBarHeight and s.healthBarHeight > 0 and original[health]) and (s.healthBarHeight - original[health]) or 0
-            local dm = (s.manaBarHeight and s.manaBarHeight > 0 and original[mana]) and (s.manaBarHeight - original[mana]) or 0
-            local ok, err = pcall(BH.ApplyArt, unit, dh, dm)
+            local ok, err = pcall(BH.ApplyArt, unit, dh, dm, shift)
             if not ok then NS.ReportError("Easy Frames frame art", err) end
         end
     end
@@ -473,9 +486,9 @@ local function HeightOptions(unit, order)
             note = {
                 type = "description",
                 order = 1,
-                name = "Height of the health and mana bars (Aimbot UI addition). Health bars grow upward and mana bars "
-                    .. "downward, and on the Player, Target and Focus frames the frame's box grows with them (the round "
-                    .. "portrait ring keeps its shape). Pet and Boss frames: the bars only. "
+                name = "Height of the health and mana bars (Aimbot UI addition). On the Player, Target and Focus "
+                    .. "frames the frame's box grows with the bars and stays centred on the portrait (the round portrait "
+                    .. "ring keeps its shape and place). Pet and Boss frames: the bars only. "
                     .. "Needs Easy Frames' textures (General page).",
             },
             healthBarHeight = {

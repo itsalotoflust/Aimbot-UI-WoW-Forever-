@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.42.3
+
+- **Bar block centred on the portrait** (user: the box rose but the portrait didn't line up). `PlaceBar(bar, base, h, keepBottom, shift)` replaces `KeepBottom`: health bars keep their bottom edge, mana bars their top edge (both now anchored by us, with the same re-basing when Easy Frames places them again), then both move down by `shift = (health's extra height - mana's) / 2` on player / target / focus (Pet / Boss: 0). The art's box pieces (all but the ring) move by the same shift, so the box grows evenly around the portrait's centre; the portrait, ring and level circle are not moved (none of the game's portrait regions touched). Instead of a /reload-only mode the user offered: not needed, it applies live (still never in combat).
+- Tests: `test_easyframes.lua` 153: player health / mana positions for +6, +16, a taller mana bar, re-basing and 0; a centre-anchored target health bar keeps its centre; art box top / bottom with the shift.
+
 ## 2.42.2
 
 - **Easy Frames frame art pieces were invisible** (user's `/aimbot diag`: every piece placed right, top moved up 16, the gap slice 16 high, but alpha 0.0). A texture's alpha is its vertex colour's alpha: once the game's art was faded to 0, `SyncLook` copied `GetVertexColor()`'s alpha 0 onto every piece on the next redraw. Pieces now take r, g, b only, with alpha 1 (`SetVertexColor(r, g, b, 1)` + `SetAlpha(1)`). The test mock now ties SetAlpha to the vertex colour's alpha like the game; the new check (pieces opaque after redraws, the game's art still faded) fails on 2.42.1. 152 checks.
