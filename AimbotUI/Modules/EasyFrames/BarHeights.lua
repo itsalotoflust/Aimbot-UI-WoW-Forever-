@@ -10,7 +10,8 @@
   bars) with their fixed-height overlays (max health loss bar, heal absorb edges), and the game's
   own Target / Focus mana bar, which Easy Frames already sizes and places (FitTargetManaBar).
   Health bars grow up from their bottom edge (2.41.1: their anchor is moved up by the added
-  height), so they never cover the mana bar; mana bars grow down from their top edge. Party frames keep the game's own
+  height), so they never cover the mana bar; mana bars grow down from their top edge. On the
+  Player / Target / Focus frames the frame art's box grows with them (2.42.0, see below). Party frames keep the game's own
   bars, which are fixed inside their frames: not included.
 
   Heights are put back right after each place where Easy Frames sizes the bars
@@ -129,8 +130,184 @@ local function Usable()
     return EF.running and db and db.general and db.general.useEFTextures
 end
 
+
+----------------------------------------------------------------------
+-- 2.42.0: the frame art grows with the bars (Player, Target, Focus)
+-- Easy Frames' art (UI-TargetingFrame-V3 / -Target-V3, 256x120) is a box for the bars joined to the
+-- round portrait ring. While a bar height differs from Easy Frames' own, the art is drawn as six
+-- pieces of the same image instead: the ring and the middle band of the box stay put, the top of
+-- the box moves up by the health bar's extra height and the bottom moves down by the mana bar's,
+-- and a 1-pixel row of the box's sides is stretched over each gap. The ring is never stretched.
+-- Image rows / columns (measured from the image): box | ring split at x 172, cuts at y 64 (inside
+-- the health window) and y 88 (inside the mana window). The pieces copy the art's colour,
+-- desaturation and shown state, and follow Easy Frames' texture coordinates (the player's art is
+-- mirrored). Our own textures on the art's parent; the game's art is only faded (SetAlpha 0) while
+-- the pieces show, and back to 1 when the heights are Easy Frames' again.
+----------------------------------------------------------------------
+local ART = {
+    player = { path = function() return EF.Media:Fetch("frames", "default") end,
+               tex = function() return PlayerFrame and PlayerFrame.PlayerFrameContainer and PlayerFrame.PlayerFrameContainer.FrameTexture end },
+    target = { path = function() return EF.Media:Fetch("frames", "target-frame") end,
+               tex = function() return TargetFrame and TargetFrame.TargetFrameContainer and TargetFrame.TargetFrameContainer.FrameTexture end },
+    focus  = { path = function() return EF.Media:Fetch("frames", "target-frame") end,
+               tex = function() return FocusFrame and FocusFrame.TargetFrameContainer and FocusFrame.TargetFrameContainer.FrameTexture end },
+}
+local IMG_W, IMG_H = 256, 120
+local SPLIT_U = 172 / IMG_W
+local CUT1_V, CUT2_V = 64 / IMG_H, 88 / IMG_H
+local ROW_V = 1 / IMG_H
+local MAX_SHRINK1_V = (64 - 53) / IMG_H     -- a shorter health bar: the box top may come down to the health window
+local MAX_SHRINK2_V = (88 - 85) / IMG_H     -- a shorter mana bar: the box bottom may come up to the mana window
+local PIECES = { "ring", "top", "s1", "mid", "s2", "bot" }
+
+local artState = {}            -- unit -> { tex, pieces = {}, on = bool, dh, dm, hooked }
+BH._artState = artState
+
+local function ArtTexCoords(tex)
+    local ok, ulx, uly, llx, lly, urx, ury = pcall(tex.GetTexCoord, tex)
+    if not ok or not Num(ulx) or not Num(uly) or not Num(lly) or not Num(urx) then return end
+    return ulx, urx, uly, lly     -- left u, right u, top v, bottom v (the player's art: left u > right u)
+end
+
+local function SyncLook(st)
+    local tex = st.tex
+    local okc, r, g, b, a = pcall(tex.GetVertexColor, tex)
+    local okd, desat = pcall(tex.IsDesaturated, tex)
+    local oks, shown = pcall(tex.IsShown, tex)
+    for _, name in ipairs(PIECES) do
+        local p = st.pieces[name]
+        if p then
+            if okc and Num(r) then p:SetVertexColor(r, g, b, a or 1) end
+            if okd then p:SetDesaturated(desat and true or false) end
+        end
+    end
+    st.shown = (not oks) or shown
+end
+
+local function Layout(st)
+    local tex = st.tex
+    local l, r, t, b = ArtTexCoords(tex)
+    local okw, w = pcall(tex.GetWidth, tex)
+    local okh, h = pcall(tex.GetHeight, tex)
+    if not l or not okw or not okh or not Num(w) or not Num(h) or w <= 0 or h <= 0 or r == l or b == t then return false end
+    local uMin, uMax = math.min(l, r), math.max(l, r)
+    local function X(u) return (u - l) / (r - l) * w end
+    local function Y(v) return (v - t) / (b - t) * h end
+    local pxPerV = h / (b - t)
+    -- the gaps, in frame units (negative: the box gets shorter, limited to its windows)
+    local dh = math.max(st.dh, -MAX_SHRINK1_V * pxPerV)
+    local dm = math.max(st.dm, -MAX_SHRINK2_V * pxPerV)
+    local spec = {
+        ring = { SPLIT_U, uMax, t, b, Y(t), Y(b) },
+        top  = { uMin, SPLIT_U, t, CUT1_V, Y(t) - dh, Y(CUT1_V) - dh },
+        s1   = { uMin, SPLIT_U, CUT1_V, CUT1_V + ROW_V, Y(CUT1_V) - dh, Y(CUT1_V) },
+        mid  = { uMin, SPLIT_U, CUT1_V, CUT2_V, Y(CUT1_V), Y(CUT2_V) },
+        s2   = { uMin, SPLIT_U, CUT2_V, CUT2_V + ROW_V, Y(CUT2_V), Y(CUT2_V) + dm },
+        bot  = { uMin, SPLIT_U, CUT2_V, b, Y(CUT2_V) + dm, Y(b) + dm },
+    }
+    local parent = tex:GetParent()
+    local layer, sub = tex:GetDrawLayer()
+    local path = st.path
+    for _, name in ipairs(PIECES) do
+        local p = st.pieces[name]
+        if not p then
+            p = parent:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
+            st.pieces[name] = p
+        end
+        if p:GetParent() ~= parent then p:SetParent(parent) end
+        p:SetDrawLayer(layer or "ARTWORK", sub or 0)
+        p:SetTexture(path)
+        local sp = spec[name]
+        local ua, ub, v0, v1, yTop, yBot = sp[1], sp[2], sp[3], sp[4], sp[5], sp[6]
+        local xa, xb = X(ua), X(ub)
+        local left, right, tl, tr = xa, xb, ua, ub
+        if xb < xa then left, right, tl, tr = xb, xa, ub, ua end
+        p:ClearAllPoints()
+        p:SetPoint("TOPLEFT", tex, "TOPLEFT", left, -yTop)
+        p:SetPoint("BOTTOMRIGHT", tex, "TOPLEFT", right, -yBot)
+        p:SetTexCoord(tl, tr, v0, v1)
+        local gapPiece = (name == "s1" and dh <= 0) or (name == "s2" and dm <= 0)
+        p:SetShown(st.shown and not gapPiece)
+    end
+    return true
+end
+
+local function HidePieces(st)
+    for _, name in ipairs(PIECES) do
+        local p = st.pieces[name]
+        if p then p:Hide() end
+    end
+end
+
+local function SetArtAlpha(st, a)
+    st.settingAlpha = true
+    pcall(st.tex.SetAlpha, st.tex, a)
+    st.settingAlpha = false
+end
+
+local function Refresh(unit)
+    local st = artState[unit]
+    if not st then return end
+    if st.on then
+        SyncLook(st)                -- shown state first (Layout uses it)
+        if Layout(st) then
+            SyncLook(st)            -- colour / greying on every piece, new ones included
+            SetArtAlpha(st, 0)
+        else
+            HidePieces(st)
+            SetArtAlpha(st, 1)
+        end
+    else
+        HidePieces(st)
+    end
+end
+
+local function HookArt(unit, st)
+    if st.hooked then return end
+    st.hooked = true
+    local tex = st.tex
+    local function again() if st.on then Refresh(unit) end end
+    for _, m in ipairs({ "SetVertexColor", "SetDesaturated", "Show", "Hide", "SetShown", "SetTexCoord", "SetSize", "SetWidth", "SetHeight", "SetParent" }) do
+        if type(tex[m]) == "function" then hooksecurefunc(tex, m, again) end
+    end
+    -- the game's art stays faded while our pieces show
+    if type(tex.SetAlpha) == "function" then
+        hooksecurefunc(tex, "SetAlpha", function(_, a)
+            if st.on and not st.settingAlpha and a and a > 0 then SetArtAlpha(st, 0) end
+        end)
+    end
+end
+
+-- dh / dm: how much taller the health / mana bar is than Easy Frames' own (frame units)
+function BH.ApplyArt(unit, dh, dm)
+    local spec = ART[unit]
+    if not spec then return end
+    local tex = spec.tex()
+    if not (tex and tex.GetTexCoord and tex.GetParent) then return end
+    local st = artState[unit]
+    if not st or st.tex ~= tex then
+        st = { tex = tex, pieces = {} }
+        artState[unit] = st
+    end
+    st.path = spec.path()
+    st.dh, st.dm = dh or 0, dm or 0
+    local want = math.abs(st.dh) > 0.01 or math.abs(st.dm) > 0.01
+    if want then
+        HookArt(unit, st)
+        st.on = true
+        Refresh(unit)
+    elseif st.on then
+        st.on = false
+        HidePieces(st)
+        SetArtAlpha(st, 1)
+    end
+end
+
 function BH.ApplyUnit(unit)
-    if not Usable() then return end
+    if not Usable() then
+        if artState[unit] and artState[unit].on then pcall(BH.ApplyArt, unit, 0, 0) end
+        return
+    end
     if InCombatLockdown and InCombatLockdown() then
         BH.deferred = true
         return
@@ -142,6 +319,13 @@ function BH.ApplyUnit(unit)
         SetBarHeight(health, s.healthBarHeight, true)
         for _, x in ipairs(extras) do SetBarHeight(x, s.healthBarHeight) end
         SetBarHeight(mana, s.manaBarHeight)
+        -- the frame art grows with the bars (player / target / focus)
+        if ART[unit] then
+            local dh = (s.healthBarHeight and s.healthBarHeight > 0 and original[health]) and (s.healthBarHeight - original[health]) or 0
+            local dm = (s.manaBarHeight and s.manaBarHeight > 0 and original[mana]) and (s.manaBarHeight - original[mana]) or 0
+            local ok, err = pcall(BH.ApplyArt, unit, dh, dm)
+            if not ok then NS.ReportError("Easy Frames frame art", err) end
+        end
     end
 end
 
@@ -235,8 +419,8 @@ local function HeightOptions(unit, order)
                 type = "description",
                 order = 1,
                 name = "Height of the health and mana bars (Aimbot UI addition). Health bars grow upward and mana bars "
-                    .. "downward, so they never cover each other. The frame art itself does not stretch (its round portrait "
-                    .. "ring would turn oval): to make the whole frame bigger, use the game's Edit Mode (frame size). "
+                    .. "downward, and on the Player, Target and Focus frames the frame's box grows with them (the round "
+                    .. "portrait ring keeps its shape). Pet and Boss frames: the bars only. "
                     .. "Needs Easy Frames' textures (General page).",
             },
             healthBarHeight = {
