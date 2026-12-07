@@ -1,4 +1,4 @@
-AIMBOT UI  v2.42.8  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.42.9  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,10 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.42.9
+  - Fixed: "Attempt to access forbidden object from code tainted by an AddOn" from Easy
+    Frames' portrait aura icons (target / focus). /reload is enough.
 
 NEW IN 2.42.8
   - Lorti Style: ItemRack's slot buttons get the same black-bordered look as your action

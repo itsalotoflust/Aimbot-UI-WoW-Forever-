@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.42.8**
+**Current version: 2.42.9**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.42.9
+
+- **Fixed:** the "Attempt to access forbidden object from code tainted by an AddOn" error (hundreds of times) from Easy Frames' portrait aura icons (big defensives / crowd control / external defensives on the target and focus portrait). `/reload` is enough.
 
 ## What's new in 2.42.8
 

@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.42.9
+
+- **Forbidden object error fixed** (user, BugSack: 687x "Attempt to access forbidden object from code tainted by an AddOn", `SetPoint` in Main.lua:651 from `CreatePortraitAuraSlot`, via Target:ApplySettings -> UpdateTargetPortraitAuraIcon). The slot button that `AuraContainer:AddAuraSlot` returns is restricted to addon code; the port set its points and frame level after the call. Those calls (and the cooldown font) now happen inside `initializeFrame`, where the button may still be set up, and the returned value isn't used. Target and focus share the code.
+- Tests: `test_easyframes.lua` 184: the returned button is never touched (counted with a trap object; the old code touched it 6 times for 2 slots), slots placed on the portrait inside initializeFrame.
+
 ## 2.42.8
 
 - **ItemRack's buttons skinned** (user, /fstack screenshot of `ItemRackButton13`: "can we skin these, so the border is black?"). Lorti Style's `StyleButton` takes an optional `extra` (`on`, `icon`, `hide`), and `ApplyItemRack` runs it on `ItemRackButton0`-`30` with the icon `<name>ItemRackIcon` and fades `<name>Border` (the red frame) and `<name>NormalTexture`. Same look as the action buttons: Lorti gloss border, solid edge in the edge colour (black), dark slot, outer shadow, square crop, Lorti pushed / hover / checked textures. Runs with every button pass (login, loading screens, ADDON_LOADED). New option `itemRack` (default on); off, Lorti buttons off or Masque loaded put ItemRack's look back / leave it alone. Lorti's diagnostics print how many ItemRack buttons were styled.

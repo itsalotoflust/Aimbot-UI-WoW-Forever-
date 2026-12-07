@@ -628,8 +628,16 @@ local function CreatePortraitAuraSlot(container, slotKey, filter, frame, frameLe
     local anchorTexture = frame.portrait
     local cooldown
 
-    local auraButton = container:AddAuraSlot(slotKey, filter, {
+    -- Aimbot UI 2.42.9: the slot button is placed here too. Outside initializeFrame the button is
+    -- restricted, and SetPoint / SetFrameLevel on it from addon code were blocked ("Attempt to
+    -- access forbidden object from code tainted by an AddOn", once per call); its return value is
+    -- not touched any more.
+    container:AddAuraSlot(slotKey, filter, {
         initializeFrame = function(button)
+            button:SetPoint("TOPLEFT", anchorTexture, "TOPLEFT", 0, 0)
+            button:SetPoint("BOTTOMRIGHT", anchorTexture, "BOTTOMRIGHT", 0, 0)
+            button:SetFrameLevel(frameLevel)
+
             local icon = button:CreateTexture(nil, "ARTWORK")
             AnchorToPortrait(icon, anchorTexture)
             if frame.TargetFrameContainer and frame.TargetFrameContainer.PortraitMask then
@@ -645,14 +653,9 @@ local function CreatePortraitAuraSlot(container, slotKey, filter, frame, frameLe
             cooldown:SetSwipeColor(0, 0, 0, 0.8)
             cooldown:SetSwipeTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask")
             button:SetDurationCooldown(cooldown)
+            ApplyCooldownFont(cooldown, portraitBuffsFontOptions)
         end,
     })
-
-    auraButton:SetPoint("TOPLEFT", anchorTexture, "TOPLEFT", 0, 0)
-    auraButton:SetPoint("BOTTOMRIGHT", anchorTexture, "BOTTOMRIGHT", 0, 0)
-    auraButton:SetFrameLevel(frameLevel)
-
-    ApplyCooldownFont(cooldown, portraitBuffsFontOptions)
 
     return cooldown
 end
