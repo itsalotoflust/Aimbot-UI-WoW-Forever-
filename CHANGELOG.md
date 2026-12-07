@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.42.4
+
+- **Only the health bar changes; the portrait follows** (user, on 2.42.3: "it is moving the power bar as well, I need it to just move the HEALTH bar and also adjust it to fit the portrait frame"). The bar block shift is gone: `PlaceBar(..., shift 0)`, so a taller health bar grows up from its bottom edge and the mana bar stays exactly where Easy Frames put it (a taller mana bar grows down from its top edge). The art's box pieces no longer shift: the box top moves up with the health bar, the bottom down with the mana bar. Instead the ring piece and the portrait move up by `(health's extra - mana's extra) / 2`, so the portrait stays centred on the box.
+- `BH.MovePortrait(unit, up)` shifts the y offsets of every anchor of: player `PlayerPortrait`, `PlayerPortraitMask`, `PlayerLevelText`, Easy Frames' dragon (new `Player:GetDragonTexture()`); target / focus `Portrait`, `PortraitMask`, `LevelText`, `HighLevelTexture` (skull), `BossPortraitFrameTexture` (elite dragon). Easy Frames' level circle is anchored to the level text and follows it. A region anchored to another one of the list (the mask to the portrait) follows it and isn't moved twice. Base tracking like the bars: if Easy Frames or the game places a region again, that becomes the new base; heights back to 0 put every region back. None of these regions is held by Easy Frames' `Core:MoveRegion` hook (checked), so plain SetPoint is used. Out of combat only, like the rest. Re-applied after `Player:SetDragon` too (6 hooks).
+- `/aimbot diag` lists the portrait shift and each portrait part's place.
+- Tests: `test_easyframes.lua` 159: mana bar unmoved for +6 / +16 health and a taller mana bar; centre-anchored target health keeps its bottom; ring piece up by half; box top up 6 / bottom down 4; portrait / level up 5 for +10, mask follows its anchor, no double move, re-basing, 0 restores.
+
 ## 2.42.3
 
 - **Bar block centred on the portrait** (user: the box rose but the portrait didn't line up). `PlaceBar(bar, base, h, keepBottom, shift)` replaces `KeepBottom`: health bars keep their bottom edge, mana bars their top edge (both now anchored by us, with the same re-basing when Easy Frames places them again), then both move down by `shift = (health's extra height - mana's) / 2` on player / target / focus (Pet / Boss: 0). The art's box pieces (all but the ring) move by the same shift, so the box grows evenly around the portrait's centre; the portrait, ring and level circle are not moved (none of the game's portrait regions touched). Instead of a /reload-only mode the user offered: not needed, it applies live (still never in combat).

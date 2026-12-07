@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.42.3**
+**Current version: 2.42.4**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.42.4
+
+- **Easy Frames bar heights: only the health bar changes, and the portrait follows.** The mana (power) bar no longer moves: the health bar grows upward from where it sits, and the portrait (with its ring, mask, level number, level circle, skull and elite dragon) moves up to stay centred on the taller frame. `/reload` is enough.
 
 ## What's new in 2.42.3
 

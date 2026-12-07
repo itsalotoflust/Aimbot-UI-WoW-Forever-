@@ -876,6 +876,11 @@ function Player:UpdateLevelBackground()
     end
 end
 
+-- Aimbot UI: the dragon texture, for the bar heights (BarHeights.lua moves it with the portrait)
+function Player:GetDragonTexture()
+    return dragonTexture
+end
+
 function Player:UpdateDragonBrightness()
     if dragonTexture then
         local brightness = EasyFrames.db.profile.general.dragonBrightness

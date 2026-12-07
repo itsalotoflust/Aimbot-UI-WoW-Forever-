@@ -204,14 +204,14 @@ local function Layout(st)
     -- the gaps, in frame units (negative: the box gets shorter, limited to its windows)
     local dh = math.max(st.dh, -MAX_SHRINK1_V * pxPerV)
     local dm = math.max(st.dm, -MAX_SHRINK2_V * pxPerV)
-    local sh = st.shift or 0       -- the box moves down by this, so it stays centred on the ring
+    local up = st.shift or 0       -- 2.42.4: the ring (with the portrait) moves up by this, centred on the box
     local spec = {
-        ring = { SPLIT_U, uMax, t, b, Y(t), Y(b) },
-        top  = { uMin, SPLIT_U, t, CUT1_V, Y(t) - dh + sh, Y(CUT1_V) - dh + sh },
-        s1   = { uMin, SPLIT_U, CUT1_V, CUT1_V + ROW_V, Y(CUT1_V) - dh + sh, Y(CUT1_V) + sh },
-        mid  = { uMin, SPLIT_U, CUT1_V, CUT2_V, Y(CUT1_V) + sh, Y(CUT2_V) + sh },
-        s2   = { uMin, SPLIT_U, CUT2_V, CUT2_V + ROW_V, Y(CUT2_V) + sh, Y(CUT2_V) + dm + sh },
-        bot  = { uMin, SPLIT_U, CUT2_V, b, Y(CUT2_V) + dm + sh, Y(b) + dm + sh },
+        ring = { SPLIT_U, uMax, t, b, Y(t) - up, Y(b) - up },
+        top  = { uMin, SPLIT_U, t, CUT1_V, Y(t) - dh, Y(CUT1_V) - dh },
+        s1   = { uMin, SPLIT_U, CUT1_V, CUT1_V + ROW_V, Y(CUT1_V) - dh, Y(CUT1_V) },
+        mid  = { uMin, SPLIT_U, CUT1_V, CUT2_V, Y(CUT1_V), Y(CUT2_V) },
+        s2   = { uMin, SPLIT_U, CUT2_V, CUT2_V + ROW_V, Y(CUT2_V), Y(CUT2_V) + dm },
+        bot  = { uMin, SPLIT_U, CUT2_V, b, Y(CUT2_V) + dm, Y(b) + dm },
     }
     local parent = tex:GetParent()
     local layer, sub = tex:GetDrawLayer()
@@ -329,6 +329,13 @@ function BH.DiagLines()
             out[#out + 1] = "  health bar: " .. RegionLine(health)
             out[#out + 1] = "  mana bar: " .. RegionLine(mana)
         end
+        if BH.PortraitList then
+            out[#out + 1] = "  portrait up " .. F(BH._portraitUp[unit] or 0)
+            local list = BH.PortraitList(unit) or {}
+            for i = 1, 6 do
+                if list[i] then out[#out + 1] = "  portrait part " .. i .. ": " .. RegionLine(list[i]) end
+            end
+        end
         if st then
             for _, name in ipairs(PIECES) do
                 if st.pieces[name] then out[#out + 1] = "  piece " .. name .. ": " .. RegionLine(st.pieces[name]) end
@@ -336,6 +343,105 @@ function BH.DiagLines()
         end
     end
     return out
+end
+
+-- 2.42.4: the portrait moves with the ring, so it stays centred on the box: the portrait and its
+-- mask, the level number (Easy Frames' level circle is anchored to it), the level skull, the
+-- elite / rare dragon (player: Easy Frames' own). Each keeps its anchors; their y offsets move up.
+-- A region anchored to another region of the list follows it and is not moved itself. Easy Frames
+-- placing one again (a loading screen, the dragon option) becomes the new base.
+local function Path(root, ...)
+    local o = root
+    for i = 1, select("#", ...) do
+        if type(o) ~= "table" then return nil end
+        o = o[select(i, ...)]
+    end
+    return o
+end
+local PORTRAIT = {
+    player = function()
+        local dragon
+        local P = EF.modules.Player
+        if P and P.GetDragonTexture then dragon = P:GetDragonTexture() end
+        return {
+            Path(PlayerFrame, "PlayerFrameContainer", "PlayerPortrait"),
+            Path(PlayerFrame, "PlayerFrameContainer", "PlayerPortraitMask"),
+            rawget(_G, "PlayerLevelText"),
+            dragon,
+        }
+    end,
+}
+for _, unit in ipairs({ "target", "focus" }) do
+    PORTRAIT[unit] = function()
+        local f = (unit == "target") and TargetFrame or FocusFrame
+        return {
+            Path(f, "TargetFrameContainer", "Portrait"),
+            Path(f, "TargetFrameContainer", "PortraitMask"),
+            Path(f, "TargetFrameContent", "TargetFrameContentMain", "LevelText"),
+            Path(f, "TargetFrameContent", "TargetFrameContentContextual", "HighLevelTexture"),
+            Path(f, "TargetFrameContainer", "BossPortraitFrameTexture"),
+        }
+    end
+end
+
+function BH.PortraitList(unit)
+    local ok, list = pcall(function() return PORTRAIT[unit] and PORTRAIT[unit]() end)
+    return ok and list or nil
+end
+
+local regionBase = setmetatable({}, { __mode = "k" })   -- region -> Easy Frames' / the game's anchors
+local regionOurs = setmetatable({}, { __mode = "k" })   -- region -> the anchors we last set
+
+local function ReadPoints(r)
+    local okn, n = pcall(r.GetNumPoints, r)
+    if not okn or not Num(n) then return nil end
+    local pts = {}
+    for i = 1, n do
+        local ok, p, rel, rp, x, y = pcall(r.GetPoint, r, i)
+        if not ok or not p or not Num(x) or not Num(y) then return nil end
+        pts[i] = { p, rel, rp, x, y }
+    end
+    return pts
+end
+
+local function SamePoints(a, b)
+    if not a or not b or #a ~= #b then return false end
+    for i = 1, #a do
+        local p, q = a[i], b[i]
+        if p[1] ~= q[1] or p[2] ~= q[2] or p[3] ~= q[3] or math.abs(p[4] - q[4]) > 0.01 or math.abs(p[5] - q[5]) > 0.01 then
+            return false
+        end
+    end
+    return true
+end
+
+local function ShiftRegion(r, up, moving)
+    if type(r) ~= "table" or type(r.GetPoint) ~= "function" or type(r.SetPoint) ~= "function" then return end
+    local now = ReadPoints(r)
+    if not now or #now == 0 then return end
+    if not SamePoints(now, regionOurs[r]) then regionBase[r] = now end
+    local base = regionBase[r]
+    local new = {}
+    for i, pt in ipairs(base) do
+        local dy = moving[pt[2]] and 0 or up          -- anchored to another moved region: it follows that one
+        new[i] = { pt[1], pt[2], pt[3], pt[4], pt[5] + dy }
+    end
+    pcall(r.ClearAllPoints, r)
+    for _, pt in ipairs(new) do pcall(r.SetPoint, r, pt[1], pt[2], pt[3], pt[4], pt[5]) end
+    regionOurs[r] = new
+end
+
+local portraitUp = {}
+BH._portraitUp = portraitUp
+function BH.MovePortrait(unit, up)
+    local list = PORTRAIT[unit] and PORTRAIT[unit]()
+    if not list then return end
+    up = up or 0
+    if math.abs(up) < 0.01 and not portraitUp[unit] then return end    -- never moved: nothing to put back
+    local moving = {}
+    for i = 1, 6 do if list[i] then moving[list[i]] = true end end
+    for i = 1, 6 do if list[i] then ShiftRegion(list[i], up, moving) end end
+    portraitUp[unit] = (math.abs(up) >= 0.01) and up or nil
 end
 
 -- dh / dm: how much taller the health / mana bar is than Easy Frames' own (frame units)
@@ -381,17 +487,20 @@ function BH.ApplyUnit(unit)
         SetBarHeight(mana, s.manaBarHeight)
         local dh = (s.healthBarHeight and s.healthBarHeight > 0 and Valid(health) and original[health]) and (s.healthBarHeight - original[health]) or 0
         local dm = (s.manaBarHeight and s.manaBarHeight > 0 and Valid(mana) and original[mana]) and (s.manaBarHeight - original[mana]) or 0
-        -- the box stays centred on the portrait (frames whose art grows); Pet / Boss: no shift
-        local shift = ART[unit] and (dh - dm) / 2 or 0
+        -- 2.42.4: the health bar grows up (its bottom stays), the mana bar grows down (its top stays);
+        -- neither moves otherwise. The portrait moves instead (below).
         if Valid(health) and original[health] and health.GetPoint and health.SetPoint then
-            PlaceBar(health, original[health], original[health] + dh, true, shift)
+            PlaceBar(health, original[health], original[health] + dh, true, 0)
         end
         if Valid(mana) and original[mana] and mana.GetPoint and mana.SetPoint then
-            PlaceBar(mana, original[mana], original[mana] + dm, false, shift)
+            PlaceBar(mana, original[mana], original[mana] + dm, false, 0)
         end
-        -- the frame art grows with the bars (player / target / focus)
+        -- the frame art grows with the bars, and the portrait moves to stay centred on the box
         if ART[unit] then
-            local ok, err = pcall(BH.ApplyArt, unit, dh, dm, shift)
+            local up = (dh - dm) / 2
+            local ok, err = pcall(BH.ApplyArt, unit, dh, dm, up)
+            if not ok then NS.ReportError("Easy Frames frame art", err) end
+            ok, err = pcall(BH.MovePortrait, unit, up)
             if not ok then NS.ReportError("Easy Frames frame art", err) end
         end
     end
@@ -436,6 +545,7 @@ end)
 -- put the heights back after Easy Frames sizes the bars (our own hooks on the port's parts)
 local HOOKS = {
     { "Player", "PlayerFrame_ToPlayerArt", "player" },
+    { "Player", "SetDragon", "player" },
     { "Target", "PlayerEnteringWorld", "target" },
     { "Focus", "PlayerEnteringWorld", "focus" },
     { "Pet", "CreateOwnBars", "pet" },
