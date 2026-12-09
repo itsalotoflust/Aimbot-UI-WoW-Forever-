@@ -53,6 +53,8 @@ local M = {
         notify = true,
         -- content filters (apply to everyone except your never-mute list)
         spam = false,  spamSeconds = 30,
+        -- 2.44.1: the game's own system lines repeated (e.g. "X has left the battle." 30 times a second)
+        sysRepeat = true, sysRepeatSeconds = 10,
         caps = false,  capsMin = 12,
         links = false,
         strangers = false,   -- public channels only: hide people who are not friends, guild or group
@@ -1128,6 +1130,40 @@ function M:Apply()
     if M.RefreshPage then M.RefreshPage() end
 end
 
+-- Repeated system lines (2.44.1). The server sometimes sends the same system line over and over
+-- (seen: "<name> has left the battle." many times a second after someone left a battleground).
+-- A line identical to one this chat window showed in the last few seconds is hidden. Kept per
+-- chat window: the filter runs once for every window that shows the line. Secret text is left alone.
+local SYS_EVENTS = { "CHAT_MSG_SYSTEM", "CHAT_MSG_BG_SYSTEM_NEUTRAL", "CHAT_MSG_BG_SYSTEM_ALLIANCE",
+    "CHAT_MSG_BG_SYSTEM_HORDE" }
+local sysSeen = setmetatable({}, { __mode = "k" })   -- chat window -> { [text] = time last shown }
+local sysPrune = 0
+M.sysStats = { hidden = 0, last = nil }
+local function SysFilter(frame, event, msg, ...)
+    local s = S()
+    if not (s.enabled and s.sysRepeat) then return false end
+    if type(msg) ~= "string" or NS.IsSecret(msg) or msg == "" then return false end
+    local now = GetTime()
+    local key = frame or "?"
+    local t = sysSeen[key]
+    if not t then t = {}; sysSeen[key] = t end
+    local window = s.sysRepeatSeconds or 10
+    local last = t[msg]
+    if now - sysPrune > 30 then
+        sysPrune = now
+        for _, tt in pairs(sysSeen) do for m, at in pairs(tt) do if now - at > window then tt[m] = nil end end end
+    end
+    if last and now - last < window then
+        t[msg] = now                     -- a steady stream stays hidden until it stops for a while
+        M.sysStats.hidden = M.sysStats.hidden + 1
+        M.sysStats.last = msg
+        return true
+    end
+    t[msg] = now
+    return false
+end
+M._t_SysFilter = SysFilter
+
 function M:Init()
     Rebuild()
     RefreshOwn()
@@ -1135,6 +1171,7 @@ function M:Init()
     local add = (ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter) or ChatFrame_AddMessageEventFilter
     if add then
         for event in pairs(EVENT_CAT) do pcall(add, event, ChatFilter) end
+        for _, event in ipairs(SYS_EVENTS) do pcall(add, event, SysFilter) end
         M.filtersAdded = true
     end
 
@@ -1160,6 +1197,8 @@ end
 function M:Diagnose()
     local s = S()
     NS.Print(string.format("  filters registered: %s   enabled: %s", tostring(M.filtersAdded), tostring(s.enabled)))
+    NS.Print(string.format("  repeated game messages: %s (%d s)   hidden this session: %d   last: %s",
+        s.sysRepeat and "hidden" or "shown", s.sysRepeatSeconds or 10, M.sysStats.hidden, tostring(M.sysStats.last or "none")))
     NS.Print(string.format("  muted players: %d   muted guilds: %d   words: %d   never-mute: %d players, %d guilds",
         #idx.players, #idx.guilds, #idx.words, #idx.keepPlayers, #idx.keepGuilds))
     NS.Print(string.format("  speak times: %d   mode: %s   clock: %s", #idx.windows, tostring(s.mode), tostring(s.clock)))
@@ -1387,6 +1426,11 @@ function M.Build(page)
         function(v) S().spam = v end, "Hides a message when the same person sends the same text again quickly.")
     page:Slider("Repeat window", 5, 120, 1, function() return S().spamSeconds end,
         function(v) S().spamSeconds = v end, function(v) return v .. " s" end)
+    page:Check("Hide repeated game messages", function() return S().sysRepeat end,
+        function(v) S().sysRepeat = v end,
+        "Hides a system line (yellow game text, battleground messages) when the exact same line came in a moment ago, e.g. \"X has left the battle.\" over and over.")
+    page:Slider("Game message repeat window", 2, 60, 1, function() return S().sysRepeatSeconds end,
+        function(v) S().sysRepeatSeconds = v end, function(v) return v .. " s" end)
     page:Check("Hide ALL-CAPS shouting", function() return S().caps end,
         function(v) S().caps = v end, "Hides long messages that are almost entirely capital letters.")
     page:Slider("Shouting needs at least", 6, 40, 1, function() return S().capsMin end,

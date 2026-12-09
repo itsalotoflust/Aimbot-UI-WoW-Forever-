@@ -2,6 +2,12 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.44.1
+
+- **Repeated game messages hidden** (user screenshot: "Luiche Mage has left the battle." about 30 times every 0.5 s in a battleground). The lines come from the game, not from Aimbot UI: no module adds chat lines or filters system events. New chat filter in Chat Mute on `CHAT_MSG_SYSTEM` and `CHAT_MSG_BG_SYSTEM_NEUTRAL` / `_ALLIANCE` / `_HORDE`. A line identical to one the same chat window showed less than `sysRepeatSeconds` (10) ago is hidden; each hidden repeat restarts the clock, so a steady stream stays hidden until it pauses. Kept per chat window, since the filter runs once per window. Secret text is left alone; old entries are pruned every 30 s.
+- Settings `sysRepeat` (on) and `sysRepeatSeconds` (10), shown in Chat Mute next to the spam options. Chat Mute's diagnostics print how many lines were hidden and the last one.
+- Tests: new `sysrepeat_test.lua` (14).
+
 ## 2.44.0
 
 - **Damage meter: Details look** (user: "I dont want glossy bars, I honestly want it to have more of a Details Damage Meter look"). New setting `dmStyle` (`"details"`, default, or `"lorti"`) and `dmAlpha` (0.70). Details look:

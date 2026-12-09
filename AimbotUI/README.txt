@@ -1,4 +1,4 @@
-AIMBOT UI  v2.44.0  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.44.1  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.44.1
+  - Chat Mute: "Hide repeated game messages" (on). When the game sends the same yellow
+    system line over and over (e.g. "X has left the battle."), only the first one shows
+    until it stops for 10 seconds. /reload is enough.
 
 NEW IN 2.44.0
   - Damage meter: new "Details" look, now the default: flat bars with a faint sheen,
