@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.43.1**
+**Current version: 2.44.0**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.44.0
+
+- **Damage meter: Details look.** A new look modelled on the Details! damage meter, now the default: flat bars with a faint light sheen, no borders between rows, a see-through black background and a dark title bar. Lorti Style → Damage meter → **Look** switches between Details and the Lorti look; **Background opacity** sets how see-through it is. `/reload` is enough.
 
 ## What's new in 2.43.1
 

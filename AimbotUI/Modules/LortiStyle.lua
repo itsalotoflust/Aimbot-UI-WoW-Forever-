@@ -90,7 +90,9 @@ local M = {
         -- 2.43.0: the game's own damage meter (Blizzard_DamageMeter)
         damageMeter  = true,
         dmShade      = 0.15,               -- brightness of the meter's outer frame (0 = black)
-        dmGloss      = true,               -- glossy bars (off: flat)
+        dmGloss      = true,               -- glossy bars (off: flat); Lorti look only
+        dmStyle      = "details",          -- 2.44.0: "details" (flat bars, see-through black) or "lorti"
+        dmAlpha      = 0.70,               -- Details look: background opacity
 
         -- interface
         minimapZoom  = true,
@@ -823,6 +825,8 @@ local dmWin, dmBar, dmHidden = {}, {}, {}      -- our pieces per window / bar; r
 M.dmStats = { windows = 0, bars = 0, hidden = 0 }
 
 local function DmOn() local s = S(); return s.enabled and s.damageMeter end
+local function DmDetails() return S().dmStyle ~= "lorti" end
+M._t_DmDetails = DmDetails
 
 local function Num(v) if type(v) == "number" and not NS.IsSecret(v) then return v end end
 
@@ -875,7 +879,7 @@ end
 
 local dmForcing = false
 local function DmBarTexture(bar)
-    local tex = S().dmGloss and DM_BAR_GLOSS or DM_BAR_FLAT
+    local tex = (S().dmGloss and not DmDetails()) and DM_BAR_GLOSS or DM_BAR_FLAT
     dmForcing = true
     pcall(bar.SetStatusBarTexture, bar, tex)
     dmForcing = false
@@ -889,21 +893,40 @@ local function SkinDmBar(bar)
         d = { edges = {} }
         dmBar[bar] = d
         local okB, bg = pcall(bar.CreateTexture, bar, nil, "BACKGROUND", nil, -8)
-        if okB and bg then d.bg = bg; bg:SetAllPoints(bar); bg:SetColorTexture(0.02, 0.02, 0.02, 1) end
+        if okB and bg then d.bg = bg; bg:SetAllPoints(bar) end
         d.holder = CreateFrame("Frame", nil, bar)
         d.holder:SetAllPoints(bar)
         d.holder:SetFrameLevel((Num(bar:GetFrameLevel()) or 1) + 2)
+        -- Details look: a faint light sheen over the filled part, fading out downwards
+        local okS, sheen = pcall(d.holder.CreateTexture, d.holder, nil, "ARTWORK", nil, 0)
+        if okS and sheen then
+            d.sheen = sheen
+            sheen:SetTexture(DM_BAR_FLAT)
+            local fill0 = bar.GetStatusBarTexture and bar:GetStatusBarTexture()
+            if fill0 then sheen:SetAllPoints(fill0) else sheen:SetAllPoints(bar) end
+            local okG = CreateColor and pcall(sheen.SetGradient, sheen, "VERTICAL",
+                CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, 0.14))
+            if not okG then sheen:SetColorTexture(1, 1, 1, 0.06) end
+        end
         -- the game puts its own bar texture back: ours again straight after
         pcall(hooksecurefunc, bar, "SetStatusBarTexture", function(self)
             if not dmForcing and DmOn() and dmBar[self] then DmBarTexture(self) end
         end)
         M.dmStats.bars = M.dmStats.bars + 1
     end
-    if d.bg then d.bg:SetShown(on) end
+    local det = DmDetails()
+    if d.bg then
+        if det then d.bg:SetColorTexture(0, 0, 0, 0.35) else d.bg:SetColorTexture(0.02, 0.02, 0.02, 1) end
+        d.bg:SetShown(on)
+    end
     d.holder:SetShown(on)
+    if d.sheen then d.sheen:SetShown(on and det) end
     if on then
         Edges(d.holder, d.edges, 1)
-        for i = 1, 4 do d.edges[i]:SetColorTexture(0.10, 0.10, 0.10, 1) end
+        for i = 1, 4 do
+            d.edges[i]:SetColorTexture(0.10, 0.10, 0.10, 1)
+            d.edges[i]:SetShown(not det)                -- Details: no border around the rows
+        end
         DmBarTexture(bar)
     end
     -- the bar's own dark background and its shadow edge, by name: their sizes can't be read
@@ -951,26 +974,28 @@ local function SkinDmWindow(w)
         M.dmStats.windows = M.dmStats.windows + 1
     end
     local s = S()
+    local det = DmDetails()
     local v = math.max(0, math.min(0.6, s.dmShade or 0.15))
+    local alpha = math.max(0, math.min(1, s.dmAlpha or 0.7))
     if d.outer then
         d.outer:ClearAllPoints()
         d.outer:SetPoint("TOPLEFT", w, "TOPLEFT", -3, 3)
         d.outer:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", 3, -3)
         d.outer:SetColorTexture(v, v, v, 1)
-        d.outer:SetShown(on)
+        d.outer:SetShown(on and not det)               -- Details: no grey frame
     end
     -- a near-black 1 px line between the frame and the inside
     if d.mid then
         d.mid:ClearAllPoints()
         d.mid:SetPoint("TOPLEFT", w, "TOPLEFT", -1, 1)
         d.mid:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", 1, -1)
-        d.mid:SetColorTexture(0.04, 0.04, 0.04, 1)
+        if det then d.mid:SetColorTexture(0, 0, 0, math.min(1, alpha + 0.2)) else d.mid:SetColorTexture(0.04, 0.04, 0.04, 1) end
         d.mid:SetShown(on)
     end
     if d.inner then
         d.inner:ClearAllPoints()
         d.inner:SetAllPoints(w)
-        d.inner:SetColorTexture(0.08, 0.08, 0.08, 0.96)
+        if det then d.inner:SetColorTexture(0, 0, 0, alpha) else d.inner:SetColorTexture(0.08, 0.08, 0.08, 0.96) end
         d.inner:SetShown(on)
     end
     local keep = { [d.outer or 0] = true, [d.mid or 0] = true, [d.inner or 0] = true }
@@ -992,8 +1017,11 @@ local function SkinDmWindow(w)
                 line:SetHeight(1)
             end
         end
-        if d.head then d.head:SetColorTexture(0.13, 0.13, 0.13, 1); d.head:SetShown(on) end
-        if d.line then d.line:SetColorTexture(0.04, 0.04, 0.04, 1); d.line:SetShown(on) end
+        if d.head then
+            if det then d.head:SetColorTexture(0.07, 0.07, 0.07, math.min(1, alpha + 0.25)) else d.head:SetColorTexture(0.13, 0.13, 0.13, 1) end
+            d.head:SetShown(on)
+        end
+        if d.line then d.line:SetColorTexture(0.04, 0.04, 0.04, 1); d.line:SetShown(on and not det) end
         HideRegion(h, on)
     elseif h and h.CreateTexture then
         if not d.head then
@@ -1007,8 +1035,11 @@ local function SkinDmWindow(w)
                 line:SetHeight(1)
             end
         end
-        if d.head then d.head:SetColorTexture(0.13, 0.13, 0.13, 1); d.head:SetShown(on) end
-        if d.line then d.line:SetColorTexture(0.04, 0.04, 0.04, 1); d.line:SetShown(on) end
+        if d.head then
+            if det then d.head:SetColorTexture(0.07, 0.07, 0.07, math.min(1, alpha + 0.25)) else d.head:SetColorTexture(0.13, 0.13, 0.13, 1) end
+            d.head:SetShown(on)
+        end
+        if d.line then d.line:SetColorTexture(0.04, 0.04, 0.04, 1); d.line:SetShown(on and not det) end
         SweepWide(h, on, { [d.head or 0] = true, [d.line or 0] = true })
     end
     local mc = w.MinimizeContainer
@@ -1393,10 +1424,16 @@ function M.Build(page)
 
     page:Section("Damage meter", "The game's own damage meter in the Lorti look")
     page:Check("Skin the damage meter", Bind("damageMeter"))
-    page:Slider("Frame brightness (0 = black)", 0, 0.5, 0.01,
+    page:Cycle("Look", { { "details", "Details (flat bars, see-through black)" }, { "lorti", "Lorti (grey frame, bordered rows)" } },
+        function() return S().dmStyle == "lorti" and "lorti" or "details" end,
+        function(v) S().dmStyle = v; NS.ApplyModule("lorti") end)
+    page:Slider("Background opacity (Details look)", 0, 1, 0.05,
+        function() return S().dmAlpha end,
+        function(v) S().dmAlpha = v; NS.ApplyModule("lorti") end, Pct)
+    page:Slider("Frame brightness (Lorti look, 0 = black)", 0, 0.5, 0.01,
         function() return S().dmShade end,
         function(v) S().dmShade = v; NS.ApplyModule("lorti") end, Pct)
-    page:Check("Glossy bars (off: flat)", Bind("dmGloss"))
+    page:Check("Glossy bars (Lorti look; off: flat)", Bind("dmGloss"))
     page:Button("Save a damage meter report", function()
         local out = M.DumpDamageMeter()
         NS.Print("Lorti: damage meter report saved (" .. #out .. " lines). Written to disk on /reload or logout.")

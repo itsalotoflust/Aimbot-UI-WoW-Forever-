@@ -2,6 +2,16 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.44.0
+
+- **Damage meter: Details look** (user: "I dont want glossy bars, I honestly want it to have more of a Details Damage Meter look"). New setting `dmStyle` (`"details"`, default, or `"lorti"`) and `dmAlpha` (0.70). Details look:
+  - flat `WHITE8X8` bars, whatever `dmGloss` says, with our own sheen texture over the filled part (vertical gradient, white 0 to 14%; flat 6% if `SetGradient`/`CreateColor` aren't there);
+  - row background black at 35%, no row borders;
+  - window: no grey frame, black at `dmAlpha` inside, a 1 px black edge, title strip 0.07 at `dmAlpha` + 25%, no line under it.
+  The Lorti look is unchanged. No Details code or textures used; the look is drawn with plain colour textures.
+- Settings: "Look" (Details / Lorti), "Background opacity (Details look)"; the frame brightness and glossy switches now say they're for the Lorti look.
+- Tests: `dmskin_test.lua` 59 (Details look: flat bars even with gloss on, no frame, no row borders, see-through background, sheen on each bar, opacity slider, switching back to Lorti).
+
 ## 2.43.1
 
 - **Damage meter skin fixed** (user: "it doesnt look like its changed much"; diagnostics showed 1 window, 6 rows, only 2 game textures hidden). The user's damage meter report (`AimbotUIDB.dmDump`) showed:

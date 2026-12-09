@@ -1,4 +1,4 @@
-AIMBOT UI  v2.43.1  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.44.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,12 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.44.0
+  - Damage meter: new "Details" look, now the default: flat bars with a faint sheen,
+    no row borders, a see-through black background and a dark title bar. Lorti Style
+    tab -> Damage meter -> "Look" switches between Details and Lorti; "Background
+    opacity" sets how see-through it is. /reload is enough (the bars go flat after it).
 
 NEW IN 2.43.1
   - Damage meter skin fixed: the title bar and the dark backgrounds behind each bar
