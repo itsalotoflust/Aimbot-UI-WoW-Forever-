@@ -906,7 +906,13 @@ local function SkinDmBar(bar)
         for i = 1, 4 do d.edges[i]:SetColorTexture(0.10, 0.10, 0.10, 1) end
         DmBarTexture(bar)
     end
-    -- the bar's own background textures and the row's (wide ones only)
+    -- the bar's own dark background and its shadow edge, by name: their sizes can't be read
+    -- (they come back as nothing), so the size rule below misses them
+    for _, k in ipairs({ "Background", "BackgroundEdge" }) do
+        local r = bar[k]
+        if r and r ~= d.bg and IsTex(r) then HideRegion(r, on) end
+    end
+    -- other background textures of the bar and the row (wide or large ones)
     local keep = { [d.bg or 0] = true }
     local fill = bar.GetStatusBarTexture and bar:GetStatusBarTexture()
     if fill then keep[fill] = true end
@@ -971,9 +977,25 @@ local function SkinDmWindow(w)
     SweepWide(w, on, keep)
     if w.NineSlice then SweepWide(w.NineSlice, on) end
     if w.Background and IsTex(w.Background) then HideRegion(w.Background, on) end
-    -- title bar
+    -- title bar. On this client the window's Header is one texture (atlas
+    -- ui-damagemeters-header-bar), seen in the user's report: hide it and draw our strip over its place
     local h = w.Header
-    if h and h.CreateTexture then
+    if h and IsTex(h) then
+        if not d.head then
+            local okH, head = pcall(w.CreateTexture, w, nil, "BACKGROUND", nil, -5)
+            if okH and head then d.head = head; head:SetAllPoints(h) end
+            local okL, line = pcall(w.CreateTexture, w, nil, "BACKGROUND", nil, -4)
+            if okL and line then
+                d.line = line
+                line:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", 0, 0)
+                line:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", 0, 0)
+                line:SetHeight(1)
+            end
+        end
+        if d.head then d.head:SetColorTexture(0.13, 0.13, 0.13, 1); d.head:SetShown(on) end
+        if d.line then d.line:SetColorTexture(0.04, 0.04, 0.04, 1); d.line:SetShown(on) end
+        HideRegion(h, on)
+    elseif h and h.CreateTexture then
         if not d.head then
             local okH, head = pcall(h.CreateTexture, h, nil, "BACKGROUND", nil, -8)
             if okH and head then d.head = head; head:SetAllPoints(h) end

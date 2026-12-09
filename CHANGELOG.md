@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.43.1
+
+- **Damage meter skin fixed** (user: "it doesnt look like its changed much"; diagnostics showed 1 window, 6 rows, only 2 game textures hidden). The user's damage meter report (`AimbotUIDB.dmDump`) showed:
+  - `DamageMeterSessionWindow1.Header` is a **texture** (atlas `ui-damagemeters-header-bar`, 285x32), not a frame, so the title bar code skipped it. Now it fades out, and our 0.13 strip plus the 0.04 line under it are drawn on the window over the header's place;
+  - each row's `StatusBar.Background` (atlas `UI-HUD-CoolDownManager-Bar-BG`) and `StatusBar.BackgroundEdge` (`ui-damagemeters-bar-shadowedge`) report no readable size, so the size rule left them on top of our row background. They're now hidden by name and restored when the skin is off.
+- Tests: `dmskin_test.lua` 47 (header as a texture, bar textures with no size); the new checks fail on 2.43.0.
+
 ## 2.43.0
 
 - **Damage meter skin** (user: "can we please skin the default damage meter", picked mockup B, the darker Lorti look). New Lorti Style step `damage meter` for Blizzard_DamageMeter (`DamageMeter`, `DamageMeterSessionWindow1`-`10` and any child of `DamageMeter` with a `Header`):

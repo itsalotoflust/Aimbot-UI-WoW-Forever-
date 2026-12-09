@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.43.0**
+**Current version: 2.43.1**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.43.1
+
+- **Damage meter skin fixed.** The game's title bar and the dark background behind each bar now get the Lorti look too; 2.43.0 left them as they were. `/reload` is enough.
 
 ## What's new in 2.43.0
 
