@@ -2,6 +2,18 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.43.0
+
+- **Damage meter skin** (user: "can we please skin the default damage meter", picked mockup B, the darker Lorti look). New Lorti Style step `damage meter` for Blizzard_DamageMeter (`DamageMeter`, `DamageMeterSessionWindow1`-`10` and any child of `DamageMeter` with a `Header`):
+  - our own textures behind each window: frame (brightness `dmShade`, default 0.15), a 1 px near-black line (0.04), and the inside (0.08, 96%);
+  - title bar: our own 0.13 fill with a 1 px 0.04 line under it;
+  - the game's background textures fade to alpha 0, their alpha remembered and restored when the skin is off. That covers wide or large textures on the window, its NineSlice, its Header, `MinimizeContainer.Background`, and each row and its bar. Small square art (icons, the resize grip, buttons) stays;
+  - each row's StatusBar: `UI-StatusBar` (glossy) or `WHITE8X8` (flat, `dmGloss` off), with a 0.02 background and a 1 px 0.10 border on our own child frame. The game's colour is kept. A post-hook on the bar's `SetStatusBarTexture` puts our texture back when the game resets it.
+- Pooled rows are picked up by a 0.5 s ticker that runs only while a meter window is shown and the skin is on. It also runs on ADDON_LOADED and PLAYER_ENTERING_WORLD with the other Lorti steps. Windows that are protected in combat wait for the next pass. No meter values are read.
+- New settings: `damageMeter` (on), `dmShade` (0.15), `dmGloss` (on). Lorti Style tab gets a "Damage meter" section with a button "Save a damage meter report", which writes the meter's frame/region tree (types, sizes, atlases) to `AimbotUIDB.dmDump` for tuning. Lorti diagnostics print windows / rows skinned / textures hidden.
+- Turning the skin off gives the backgrounds back at once; the game's own bar texture returns after a /reload.
+- Tests: new `dmskin_test.lua` (39): sweep keeps icons and the grip, frame layers and colours, glossy/flat, the reset hook, new pooled rows skinned once, brightness, off restores, meter not loaded, report, no fields written on the game's frames.
+
 ## 2.42.9
 
 - **Forbidden object error fixed** (user, BugSack: 687x "Attempt to access forbidden object from code tainted by an AddOn", `SetPoint` in Main.lua:651 from `CreatePortraitAuraSlot`, via Target:ApplySettings -> UpdateTargetPortraitAuraIcon). The slot button that `AuraContainer:AddAuraSlot` returns is restricted to addon code; the port set its points and frame level after the call. Those calls (and the cooldown font) now happen inside `initializeFrame`, where the button may still be set up, and the returned value isn't used. Target and focus share the code.

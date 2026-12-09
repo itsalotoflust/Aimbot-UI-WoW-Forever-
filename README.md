@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.42.9**
+**Current version: 2.43.0**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.43.0
+
+- **Lorti Style skins the game's damage meter.** The built-in damage meter gets the Lorti look in a dark version: a dark grey frame with a near-black edge, a near-black inside, a dark title bar, and every player row with a glossy class-coloured bar, a near-black background and a dark 1 px border. The text is left as the game draws it. Lorti Style → "Damage meter" has an on/off switch, a frame brightness slider and a glossy/flat bars switch. `/reload` is enough.
 
 ## What's new in 2.42.9
 

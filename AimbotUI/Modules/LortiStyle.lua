@@ -87,6 +87,11 @@ local M = {
         -- windows
         darkWindows  = true,
 
+        -- 2.43.0: the game's own damage meter (Blizzard_DamageMeter)
+        damageMeter  = true,
+        dmShade      = 0.15,               -- brightness of the meter's outer frame (0 = black)
+        dmGloss      = true,               -- glossy bars (off: flat)
+
         -- interface
         minimapZoom  = true,
         hideZoomBtns = true,
@@ -805,6 +810,278 @@ local function ApplyWindows()
 end
 
 ----------------------------------------------------------------------
+-- Damage meter (2.43.0): the game's own meter, Blizzard_DamageMeter, in the Lorti look:
+-- a dark grey frame around each window, a dark title bar with a near-black line under it,
+-- and every player row with a glossy bar, a near-black background and a dark 1 px border.
+-- Method calls and our own textures only; nothing is written on the game's frames. The
+-- meter draws its rows from a pool as it scrolls, so new rows are picked up on a short timer.
+-- Values on the rows may be secret: they are never read, only the look changes.
+----------------------------------------------------------------------
+local DM_BAR_GLOSS = "Interface\\TargetingFrame\\UI-StatusBar"
+local DM_BAR_FLAT  = "Interface\\Buttons\\WHITE8X8"
+local dmWin, dmBar, dmHidden = {}, {}, {}      -- our pieces per window / bar; regions we hid (and their alpha)
+M.dmStats = { windows = 0, bars = 0, hidden = 0 }
+
+local function DmOn() local s = S(); return s.enabled and s.damageMeter end
+
+local function Num(v) if type(v) == "number" and not NS.IsSecret(v) then return v end end
+
+local function IsTex(r)
+    if not (r and r.IsObjectType) then return false end
+    local ok, t = pcall(r.IsObjectType, r, "Texture")
+    local okM, m = pcall(r.IsObjectType, r, "MaskTexture")
+    return ok and t and not (okM and m)
+end
+
+-- hide a game texture (remembering its alpha), or give it back
+local function HideRegion(r, hide)
+    if hide then
+        if dmHidden[r] == nil then
+            local okA, a = pcall(r.GetAlpha, r)
+            dmHidden[r] = Num(okA and a) or 1
+        end
+        pcall(r.SetAlpha, r, 0)
+    elseif dmHidden[r] ~= nil then
+        pcall(r.SetAlpha, r, dmHidden[r])
+        dmHidden[r] = nil
+    end
+end
+
+-- background-like textures of a frame (wide or large ones); small square ones (icons, arrows) stay
+local function SweepWide(f, hide, keep)
+    if not (f and f.GetRegions) then return end
+    local okR, regions = pcall(function() return { f:GetRegions() } end)
+    if not okR then return end
+    for _, r in ipairs(regions) do
+        if IsTex(r) and not (keep and keep[r]) then
+            local okW, w, h = pcall(r.GetSize, r)
+            w, h = Num(okW and w), Num(okW and h)
+            if w and h and ((w >= 30 and w >= h * 2) or (w >= 60 and h >= 60)) then HideRegion(r, hide) end
+        end
+    end
+end
+M._t_SweepWide = SweepWide
+
+local function Edges(holder, list, size)
+    for i = 1, 4 do list[i] = list[i] or holder:CreateTexture(nil, "OVERLAY", nil, 7) end
+    local e = list
+    for i = 1, 4 do e[i]:ClearAllPoints() end
+    e[1]:SetPoint("TOPLEFT", holder, "TOPLEFT", -size, size); e[1]:SetPoint("TOPRIGHT", holder, "TOPRIGHT", size, size); e[1]:SetHeight(size)
+    e[2]:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", -size, -size); e[2]:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", size, -size); e[2]:SetHeight(size)
+    e[3]:SetPoint("TOPLEFT", holder, "TOPLEFT", -size, 0); e[3]:SetPoint("BOTTOMLEFT", holder, "BOTTOMLEFT", -size, 0); e[3]:SetWidth(size)
+    e[4]:SetPoint("TOPRIGHT", holder, "TOPRIGHT", size, 0); e[4]:SetPoint("BOTTOMRIGHT", holder, "BOTTOMRIGHT", size, 0); e[4]:SetWidth(size)
+    return e
+end
+
+local dmForcing = false
+local function DmBarTexture(bar)
+    local tex = S().dmGloss and DM_BAR_GLOSS or DM_BAR_FLAT
+    dmForcing = true
+    pcall(bar.SetStatusBarTexture, bar, tex)
+    dmForcing = false
+end
+
+local function SkinDmBar(bar)
+    local on = DmOn()
+    local d = dmBar[bar]
+    if not d then
+        if not on then return end
+        d = { edges = {} }
+        dmBar[bar] = d
+        local okB, bg = pcall(bar.CreateTexture, bar, nil, "BACKGROUND", nil, -8)
+        if okB and bg then d.bg = bg; bg:SetAllPoints(bar); bg:SetColorTexture(0.02, 0.02, 0.02, 1) end
+        d.holder = CreateFrame("Frame", nil, bar)
+        d.holder:SetAllPoints(bar)
+        d.holder:SetFrameLevel((Num(bar:GetFrameLevel()) or 1) + 2)
+        -- the game puts its own bar texture back: ours again straight after
+        pcall(hooksecurefunc, bar, "SetStatusBarTexture", function(self)
+            if not dmForcing and DmOn() and dmBar[self] then DmBarTexture(self) end
+        end)
+        M.dmStats.bars = M.dmStats.bars + 1
+    end
+    if d.bg then d.bg:SetShown(on) end
+    d.holder:SetShown(on)
+    if on then
+        Edges(d.holder, d.edges, 1)
+        for i = 1, 4 do d.edges[i]:SetColorTexture(0.10, 0.10, 0.10, 1) end
+        DmBarTexture(bar)
+    end
+    -- the bar's own background textures and the row's (wide ones only)
+    local keep = { [d.bg or 0] = true }
+    local fill = bar.GetStatusBarTexture and bar:GetStatusBarTexture()
+    if fill then keep[fill] = true end
+    SweepWide(bar, on, keep)
+    local row = bar.GetParent and bar:GetParent()
+    if row and not dmWin[row] then SweepWide(row, on, keep) end
+end
+M._t_SkinDmBar = SkinDmBar
+
+-- every status bar under a frame (rows live a few levels down)
+local function FindBars(f, out, depth)
+    if depth > 7 or not (f and f.GetChildren) then return end
+    local okC, kids = pcall(function() return { f:GetChildren() } end)
+    if not okC then return end
+    for _, c in ipairs(kids) do
+        local okT, isBar = pcall(c.IsObjectType, c, "StatusBar")
+        if okT and isBar then out[#out + 1] = c end
+        FindBars(c, out, depth + 1)
+    end
+end
+
+local function SkinDmWindow(w)
+    local on = DmOn()
+    local d = dmWin[w]
+    if not d then
+        if not on then return end
+        d = {}
+        dmWin[w] = d
+        -- outer frame (grey), inner background (near-black) behind everything of the window
+        local okO, outer = pcall(w.CreateTexture, w, nil, "BACKGROUND", nil, -8)
+        if okO and outer then d.outer = outer end
+        local okL, mid = pcall(w.CreateTexture, w, nil, "BACKGROUND", nil, -7)
+        if okL and mid then d.mid = mid end
+        local okI, inner = pcall(w.CreateTexture, w, nil, "BACKGROUND", nil, -6)
+        if okI and inner then d.inner = inner end
+        M.dmStats.windows = M.dmStats.windows + 1
+    end
+    local s = S()
+    local v = math.max(0, math.min(0.6, s.dmShade or 0.15))
+    if d.outer then
+        d.outer:ClearAllPoints()
+        d.outer:SetPoint("TOPLEFT", w, "TOPLEFT", -3, 3)
+        d.outer:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", 3, -3)
+        d.outer:SetColorTexture(v, v, v, 1)
+        d.outer:SetShown(on)
+    end
+    -- a near-black 1 px line between the frame and the inside
+    if d.mid then
+        d.mid:ClearAllPoints()
+        d.mid:SetPoint("TOPLEFT", w, "TOPLEFT", -1, 1)
+        d.mid:SetPoint("BOTTOMRIGHT", w, "BOTTOMRIGHT", 1, -1)
+        d.mid:SetColorTexture(0.04, 0.04, 0.04, 1)
+        d.mid:SetShown(on)
+    end
+    if d.inner then
+        d.inner:ClearAllPoints()
+        d.inner:SetAllPoints(w)
+        d.inner:SetColorTexture(0.08, 0.08, 0.08, 0.96)
+        d.inner:SetShown(on)
+    end
+    local keep = { [d.outer or 0] = true, [d.mid or 0] = true, [d.inner or 0] = true }
+    SweepWide(w, on, keep)
+    if w.NineSlice then SweepWide(w.NineSlice, on) end
+    if w.Background and IsTex(w.Background) then HideRegion(w.Background, on) end
+    -- title bar
+    local h = w.Header
+    if h and h.CreateTexture then
+        if not d.head then
+            local okH, head = pcall(h.CreateTexture, h, nil, "BACKGROUND", nil, -8)
+            if okH and head then d.head = head; head:SetAllPoints(h) end
+            local okL, line = pcall(h.CreateTexture, h, nil, "BORDER", nil, 7)
+            if okL and line then
+                d.line = line
+                line:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", 0, 0)
+                line:SetPoint("BOTTOMRIGHT", h, "BOTTOMRIGHT", 0, 0)
+                line:SetHeight(1)
+            end
+        end
+        if d.head then d.head:SetColorTexture(0.13, 0.13, 0.13, 1); d.head:SetShown(on) end
+        if d.line then d.line:SetColorTexture(0.04, 0.04, 0.04, 1); d.line:SetShown(on) end
+        SweepWide(h, on, { [d.head or 0] = true, [d.line or 0] = true })
+    end
+    local mc = w.MinimizeContainer
+    if mc and mc.Background and IsTex(mc.Background) then HideRegion(mc.Background, on) end
+    -- rows
+    local bars = {}
+    FindBars(w, bars, 0)
+    for _, b in ipairs(bars) do pcall(SkinDmBar, b) end
+end
+M._t_SkinDmWindow = SkinDmWindow
+
+local function DmWindows()
+    local list, seen = {}, {}
+    for i = 1, 10 do
+        local w = _G["DamageMeterSessionWindow" .. i]
+        if type(w) == "table" and w.GetObjectType and not seen[w] then seen[w] = true; list[#list + 1] = w end
+    end
+    -- other windows the meter may own (anything with a Header) under its container
+    local root = _G.DamageMeter
+    if root and root.GetChildren then
+        local okC, kids = pcall(function() return { root:GetChildren() } end)
+        if okC then
+            for _, c in ipairs(kids) do
+                if type(c) == "table" and c.Header and not seen[c] then seen[c] = true; list[#list + 1] = c end
+            end
+        end
+    end
+    return list
+end
+M._t_DmWindows = DmWindows
+
+local function ApplyDamageMeter()
+    local on = DmOn()
+    for _, w in ipairs(DmWindows()) do
+        local skip = false
+        if InCombatLockdown and InCombatLockdown() and w.IsProtected then
+            local okP, prot = pcall(w.IsProtected, w)
+            skip = okP and prot and not NS.IsSecret(prot)
+        end
+        if not skip then
+            local ok, err = pcall(SkinDmWindow, w)
+            if not ok then NS.ReportError("Lorti Style: damage meter", err) end
+        end
+    end
+    local n = 0
+    for _ in pairs(dmHidden) do n = n + 1 end
+    M.dmStats.hidden = n
+    if not on then
+        -- turned off: anything still hidden comes back
+        for r in pairs(dmHidden) do HideRegion(r, false) end
+    end
+end
+M._t_ApplyDamageMeter = ApplyDamageMeter
+
+-- a short report of the meter's structure, saved in the settings (AimbotUIDB.dmDump)
+function M.DumpDamageMeter()
+    local out = { "Damage meter report " .. tostring(NS.version) }
+    local function Desc(o)
+        local bits = {}
+        local okT, t = pcall(o.GetObjectType, o); bits[#bits + 1] = okT and tostring(t) or "?"
+        local okS, w, h = pcall(o.GetSize, o)
+        if okS and Num(w) and Num(h) then bits[#bits + 1] = string.format("%dx%d", math.floor(w + 0.5), math.floor(h + 0.5)) end
+        if o.GetAtlas then local ok, a = pcall(o.GetAtlas, o); if ok and type(a) == "string" then bits[#bits + 1] = "atlas=" .. a end end
+        if o.GetTexture then local ok, x = pcall(o.GetTexture, o); if ok and x ~= nil and not NS.IsSecret(x) then bits[#bits + 1] = "tex=" .. tostring(x) end end
+        return table.concat(bits, " ")
+    end
+    local function KeyIn(parent, child)
+        for k, v in pairs(parent) do if v == child and type(k) == "string" then return k end end
+    end
+    local seen = {}
+    local function Walk(o, name, depth)
+        if not o or seen[o] or depth > 7 or #out > 500 then return end
+        seen[o] = true
+        out[#out + 1] = string.rep("  ", depth) .. name .. "  " .. Desc(o)
+        if o.GetRegions then
+            local ok, regions = pcall(function() return { o:GetRegions() } end)
+            if ok then for i, r in ipairs(regions) do
+                local rn = (r.GetName and select(2, pcall(r.GetName, r))) or KeyIn(o, r) or ("region" .. i)
+                out[#out + 1] = string.rep("  ", depth + 1) .. tostring(rn) .. "  " .. Desc(r)
+            end end
+        end
+        if o.GetChildren then
+            local ok, kids = pcall(function() return { o:GetChildren() } end)
+            if ok then for i, c in ipairs(kids) do
+                local cn = (c.GetName and select(2, pcall(c.GetName, c))) or KeyIn(o, c) or ("child" .. i)
+                Walk(c, tostring(cn), depth + 1)
+            end end
+        end
+    end
+    if _G.DamageMeter then Walk(_G.DamageMeter, "DamageMeter", 0) else out[#out + 1] = "DamageMeter (not loaded)" end
+    NS.db.dmDump = out
+    return out
+end
+
+----------------------------------------------------------------------
 -- Minimap
 ----------------------------------------------------------------------
 local wheelInstalled = false
@@ -883,6 +1160,7 @@ local STEPS = {
     { "hit indicator",   ApplyHit },
     { "buffs",           ApplyAuras },
     { "windows",         ApplyWindows },
+    { "damage meter",    ApplyDamageMeter },
     { "minimap",         ApplyMinimap },
     { "error text",      ApplyErrors },
 }
@@ -958,6 +1236,18 @@ function M:Init()
         if unit == "player" or unit == "target" or unit == "focus" then ApplySoon() end
     end)
     NS.On("ADDON_LOADED", function() ApplySoon() end)       -- load-on-demand windows
+    -- 2.43.0: the damage meter draws new rows as it fills and scrolls: skin them shortly after
+    if C_Timer and C_Timer.NewTicker then
+        C_Timer.NewTicker(0.5, function()
+            if not DmOn() then return end
+            local any = false
+            for _, w in ipairs(DmWindows()) do
+                local okV, v = pcall(w.IsVisible, w)
+                if okV and v then any = true; break end
+            end
+            if any then pcall(ApplyDamageMeter) end
+        end)
+    end
     NS.On("PLAYER_REGEN_ENABLED", function()
         if needsCombatPass then needsCombatPass = false; ApplySoon() end
     end)
@@ -997,6 +1287,8 @@ function M:Diagnose()
     NS.Print(string.format("  aura icons with borders: %d   showing now: %d   empty slots left alone: %d",
         M.auraStats.skinned, M.auraStats.shown, M.auraStats.skipped))
     NS.Print("  TargetFrame.auraPools: " .. tostring(TargetFrame and TargetFrame.auraPools ~= nil))
+    NS.Print(string.format("  damage meter: %s   windows %d   rows skinned %d   game textures hidden %d",
+        DmOn() and "skinned" or "off", M.dmStats.windows, M.dmStats.bars, M.dmStats.hidden))
 end
 
 ----------------------------------------------------------------------
@@ -1076,6 +1368,18 @@ function M.Build(page)
 
     page:Section("Buffs and debuffs", "Borders around buff and debuff icons")
     page:Check("Lorti style borders on buffs and debuffs", Bind("auras"))
+
+    page:Section("Damage meter", "The game's own damage meter in the Lorti look")
+    page:Check("Skin the damage meter", Bind("damageMeter"))
+    page:Slider("Frame brightness (0 = black)", 0, 0.5, 0.01,
+        function() return S().dmShade end,
+        function(v) S().dmShade = v; NS.ApplyModule("lorti") end, Pct)
+    page:Check("Glossy bars (off: flat)", Bind("dmGloss"))
+    page:Button("Save a damage meter report", function()
+        local out = M.DumpDamageMeter()
+        NS.Print("Lorti: damage meter report saved (" .. #out .. " lines). Written to disk on /reload or logout.")
+    end, 280)
+    page:Note("Turning the skin off gives the meter's own background back at once; its own bar texture comes back after a /reload.")
 
     page:Section("Windows and minimap", "Dark Blizzard windows, minimap and error text")
     page:Check("Darken Blizzard windows", Bind("darkWindows"))
