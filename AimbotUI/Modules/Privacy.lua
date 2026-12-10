@@ -41,6 +41,7 @@ local M = {
         allowWhispers = false,                 -- show every whisper untouched (real sender name)
         bubbles     = true,                    -- hide chat bubbles
         headNames   = true,                    -- hide the names the game draws above heads
+        keepOwnHead = true,                    -- 2.45.3: ...but keep your own name above your head
         friendlyNames = false,                 -- show friendly players above heads, with their Privacy name
         friendlyRange = 60,                    -- nameplate distance (yards) while friendly names are on
         hideZone    = true,
@@ -633,7 +634,11 @@ local function SweepBubbles()
     local want = {}                       -- cvar -> value we want while private
     if active and s.enabled then
         if s.bubbles then for _, c in ipairs(BUBBLE_CVARS) do want[c] = "0" end end
-        if s.headNames then for _, c in ipairs(HEAD_CVARS) do want[c] = "0" end end
+        if s.headNames then
+            for _, c in ipairs(HEAD_CVARS) do want[c] = "0" end
+            -- 2.45.3: other players' names hidden, your own kept (turned on while private)
+            if s.keepOwnHead then want.UnitNameOwn = "1" end
+        end
         if s.friendlyNames then
             if FriendlyPlatesAllowed() then
                 for c, v in pairs(FRIENDLY_CVARS) do want[c] = v end
@@ -1157,8 +1162,12 @@ function M.Build(page)
         function(v) S().nameplates = v; ApplyAll() end)
     page:Check("Chat names", function() return S().chat end,
         function(v) S().chat = v end)
-    page:Check("Hide the names the game draws above heads (including yours)", function() return S().headNames end,
+    page:Check("Hide the names the game draws above heads (friendly and enemy players, pets, guilds, titles)",
+        function() return S().headNames end,
         function(v) S().headNames = v; ApplyAll() end)
+    page:Check("Keep my own name above my head", function() return S().keepOwnHead end,
+        function(v) S().keepOwnHead = v; ApplyAll() end,
+        "Your own name stays on while everyone else's is hidden. It is the game's text, so it shows your real character name.")
     page:Note("This is the game's own \"names above heads\" setting. It is put back when you turn private mode off, "
         .. "log out or reload.")
     page:Check("Show friendly players' names above heads (as their Privacy name)", function() return S().friendlyNames end,

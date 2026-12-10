@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.45.3
+
+- **Privacy: own head name kept** (user: hide friendly / enemy names but keep their own). New setting `keepOwnHead` (default on): while private with "hide head names" on, every head-name CVar goes to 0 except `UnitNameOwn`, which is set to 1 and put back to its earlier value when private mode goes off (same saved-CVar path as before). The head-names checkbox label now lists what it hides.
+- Tests: new `privacy_head_test.lua` (9); 3 of them fail on 2.45.2.
+
 ## 2.45.2
 
 - **"script ran too long" on first open fixed** (user, BugSack: UI.lua:2270 in RefreshTabs ← AddTabs ← NewTab ← Create ← Toggle ← /aimbot). `Create` built the General page and every module's page in one call; with 35+ modules (Easy Frames' pages are large) that went over the game's time limit for a single script. Now `Create` builds the General page straight away, then the module pages from an OnUpdate driver, as many per frame as fit in about 25 ms (`debugprofilestop`). `UI.Show` / `UI.Toggle` called during the build remember the asked-for tab and open it when the build is done; a failing page is reported and skipped. `UI.IsBuilding()` added.

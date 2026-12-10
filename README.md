@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.45.2**
+**Current version: 2.45.3**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.45.3
+
+- **Privacy: keep your own name above your head.** While private mode hides the names above friendly and enemy players, your own name now stays on (Privacy → Names → "Keep my own name above my head", on by default). It's the game's own name text, so it shows your real character name. `/reload` is enough.
 
 ## What's new in 2.45.2
 

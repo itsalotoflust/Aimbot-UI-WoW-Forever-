@@ -1,4 +1,4 @@
-AIMBOT UI  v2.45.2  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.45.3  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,10 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.45.3
+  - Privacy: "Keep my own name above my head" (on). While private, friendly and enemy
+    players' names above heads are hidden but yours stays. /reload is enough.
 
 NEW IN 2.45.2
   - Fixed: "script ran too long" when opening the Aimbot UI window for the first time.
