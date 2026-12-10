@@ -1,4 +1,4 @@
-AIMBOT UI  v2.45.3  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.45.4  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,10 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.45.4
+  - Chat Mute's recorder also notes which game event adds each chat line (saved on
+    /reload), to track down the battleground spam. Nothing changes in game.
 
 NEW IN 2.45.3
   - Privacy: "Keep my own name above my head" (on). While private, friendly and enemy

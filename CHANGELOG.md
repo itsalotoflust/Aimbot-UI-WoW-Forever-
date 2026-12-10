@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.45.4
+
+- **Probe: which event adds each line.** The 2.45.1 recording showed the flood lines have secret text (the call stack came back secret too) and still reach `ChatFrame1:AddMessage` via the chat frame's `MessageEventHandler`, while the message filters never see them (Chat Mute counted 0). A `HookScript("OnEvent")` post-hook on ChatFrame1 now books every line `AddMessage` added during that event under the event's name. `AimbotUIDB.chatProbeCounts[event]` holds `seen` / `lines` / `secret`; lines with no chat event in the same frame go under `_direct`. Fresh each session; a secret stack is saved as "(secret)".
+- Tests: `probe_test.lua` 10.
+
 ## 2.45.3
 
 - **Privacy: own head name kept** (user: hide friendly / enemy names but keep their own). New setting `keepOwnHead` (default on): while private with "hide head names" on, every head-name CVar goes to 0 except `UnitNameOwn`, which is set to 1 and put back to its earlier value when private mode goes off (same saved-CVar path as before). The head-names checkbox label now lists what it hides.

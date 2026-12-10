@@ -1176,7 +1176,50 @@ local function ProbeCount(ev)
     t[#t + 1] = now
     while t[1] and now - t[1] > 2 do table.remove(t, 1) end
 end
+-- 2.45.4: which chat event adds each line. ChatFrame1's own OnEvent calls AddMessage; a HookScript
+-- post-hook on OnEvent runs right after, so the AddMessage hook marks "a line was just added" and
+-- the OnEvent hook books it under that event's name (event names are never secret). Counts are
+-- kept in AimbotUIDB.chatProbeCounts: per event, lines added / with secret text / events seen.
+local function CountTable()
+    NS.db.chatProbeCounts = NS.db.chatProbeCounts or {}
+    return NS.db.chatProbeCounts
+end
+-- lines that aren't followed by a chat event in the same frame were added straight to the window
+local function FlushDirect()
+    if probe.added and probe.addedAt ~= GetTime() then
+        local c = CountTable()
+        local e = c._direct
+        if not e then e = { seen = 0, lines = 0, secret = 0 }; c._direct = e end
+        e.lines = e.lines + probe.added
+        e.secret = e.secret + (probe.addedSecret or 0)
+        probe.added, probe.addedSecret = nil, nil
+    end
+end
+local function ProbeAdded(text)
+    FlushDirect()
+    probe.added = (probe.added or 0) + 1
+    probe.addedAt = GetTime()
+    if NS.IsSecret(text) then probe.addedSecret = (probe.addedSecret or 0) + 1 end
+end
+local function ProbeEvent(event)
+    if type(event) ~= "string" then return end
+    local c = CountTable()
+    local e = c[event]
+    if not e then e = { seen = 0, lines = 0, secret = 0 }; c[event] = e end
+    e.seen = e.seen + 1
+    FlushDirect()
+    if probe.added then
+        e.lines = e.lines + probe.added
+        e.secret = e.secret + (probe.addedSecret or 0)
+        probe.added, probe.addedSecret = nil, nil
+    end
+    c._version = NS.version
+    c._last = date and date("%H:%M:%S") or ""
+end
+M._t_ProbeAdded, M._t_ProbeEvent = ProbeAdded, ProbeEvent
+
 local function ProbeLine(frame, text)
+    pcall(ProbeAdded, text)
     if probe.n >= 12 or probe.busy then return end
     local secret = NS.IsSecret(text)
     local hit = false
@@ -1197,6 +1240,7 @@ local function ProbeLine(frame, text)
         if t and #t > 0 then counts[#counts + 1] = ev .. "=" .. #t end
     end
     local okS, stack = pcall(debugstack, 3, 8, 0)
+    if okS and NS.IsSecret(stack) then stack = "(secret)" end
     NS.db.chatProbe = NS.db.chatProbe or {}
     local list = NS.db.chatProbe
     if probe.n == 1 then wipe(list) end
@@ -1215,6 +1259,10 @@ local function ProbeInit()
     if ChatFrame1 and ChatFrame1.AddMessage then
         pcall(hooksecurefunc, ChatFrame1, "AddMessage", function(frame, text) pcall(ProbeLine, frame, text) end)
         probe.hooked = true
+        if NS.db then NS.db.chatProbeCounts = {} end          -- fresh counts each session
+        if ChatFrame1.HookScript then
+            pcall(ChatFrame1.HookScript, ChatFrame1, "OnEvent", function(_, event) pcall(ProbeEvent, event) end)
+        end
     end
 end
 
