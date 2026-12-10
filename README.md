@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.45.1**
+**Current version: 2.45.2**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.45.2
+
+- **Fixed:** the "script ran too long" error when you open the Aimbot UI window for the first time after logging in. The window now builds its pages over a few frames and opens a moment later. `/reload` is enough.
 
 ## What's new in 2.45.1
 

@@ -1,4 +1,4 @@
-AIMBOT UI  v2.45.1  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.45.2  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.45.2
+  - Fixed: "script ran too long" when opening the Aimbot UI window for the first time.
+    The window now builds its pages over a few frames; it opens a moment later.
+    /reload is enough.
 
 NEW IN 2.45.1
   - Chat Mute records where the battleground "joined / left the battle" lines come from

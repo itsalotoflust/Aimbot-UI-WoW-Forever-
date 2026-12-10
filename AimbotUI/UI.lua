@@ -2616,7 +2616,13 @@ local function BuildGeneral(page)
 end
 
 
-local function Create()
+-- 2.45.2: the window is built over several frames. Building every module's page at once took
+-- longer than the game allows one action ("script ran too long" in RefreshTabs, BugSack), so
+-- the general page is built straight away and the module pages a few at a time, about 25 ms of
+-- work per frame. UI.Show waits for the build and then opens the asked-for tab.
+local building = false
+local pendingShow, pendingTab
+local function Create(onDone)
     local w = W()
     -- One time: switch to the classic (game-style) look introduced in 2.8.13.
     if w.styleV ~= 1 then
@@ -3568,28 +3574,70 @@ local function Create()
     end
 
     NewTab("general", "General", BuildGeneral, nil)
-    for _, key in ipairs(SortedModules()) do
-        local m = NS.modules[key]
-        NewTab(key, m.name or key, function(page)
-            if m.Build then m.Build(page) end
-        end, m)
-    end
-
-    UI.ApplyStyle()
-    SelectTab("general")
-    if UI.UpdateUndo then UI.UpdateUndo() end
     win:Hide()
+    building = true
+    local keys = SortedModules()
+    local i = 0
+    local function Finish()
+        building = false
+        local okS, eS = pcall(UI.ApplyStyle)
+        if not okS then NS.ReportError("window style", eS) end
+        SelectTab("general")
+        if UI.UpdateUndo then pcall(UI.UpdateUndo) end
+        win:Hide()
+        if onDone then onDone() end
+    end
+    local function Step()
+        local clock = debugprofilestop
+        local t0 = clock and clock()
+        repeat
+            i = i + 1
+            local key = keys[i]
+            if not key then return true end
+            local m = NS.modules[key]
+            local okT, eT = pcall(NewTab, key, m.name or key, function(page)
+                if m.Build then m.Build(page) end
+            end, m)
+            if not okT then NS.ReportError("tab " .. tostring(m.name or key), eT) end
+        until not t0 or (clock() - t0) > 25
+        return false
+    end
+    UI._buildStep = Step                      -- for the tests
+    local driver = CreateFrame("Frame")
+    driver:SetScript("OnUpdate", function(self)
+        local okD, done = pcall(Step)
+        if not okD then NS.ReportError("window build", done); done = false end
+        if done then
+            self:SetScript("OnUpdate", nil)
+            Finish()
+        end
+    end)
 end
 
+function UI.IsBuilding() return building end
+
 function UI.Show(tabKey)
-    if not win then Create() end
+    if not win or building then
+        pendingShow = true
+        if tabKey then pendingTab = tabKey end
+        if not win then
+            Create(function()
+                if pendingShow then
+                    local t = pendingTab
+                    pendingShow, pendingTab = false, nil
+                    UI.Show(t)
+                end
+            end)
+        end
+        return
+    end
     win:Show()
     UI.RefreshAll()
     if tabKey and tabs[tabKey] then SelectTab(tabKey) end
 end
 
 function UI.Toggle(tabKey)
-    if not win then Create() end
+    if not win or building then UI.Show(tabKey); return end
     if win:IsShown() and (not tabKey or currentTab == tabKey) then
         win:Hide()
     else

@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.45.2
+
+- **"script ran too long" on first open fixed** (user, BugSack: UI.lua:2270 in RefreshTabs ← AddTabs ← NewTab ← Create ← Toggle ← /aimbot). `Create` built the General page and every module's page in one call; with 35+ modules (Easy Frames' pages are large) that went over the game's time limit for a single script. Now `Create` builds the General page straight away, then the module pages from an OnUpdate driver, as many per frame as fit in about 25 ms (`debugprofilestop`). `UI.Show` / `UI.Toggle` called during the build remember the asked-for tab and open it when the build is done; a failing page is reported and skipped. `UI.IsBuilding()` added.
+- Tests: new `uibuild_test.lua` (30 stub modules at 10 ms each: not all built in the first call, built over several frames, all built in the end); it fails on 2.45.1.
+
 ## 2.45.1
 
 - **Probe for the battleground chat flood.** 2.44.2 diagnostics during the spam showed the message filter saw 0 lines, so the game adds them straight to the chat window. A post-hook on `ChatFrame1:AddMessage` now records, for the first 12 lines per session containing "the battle" (and up to 4 with secret text), the time, the text, the call stack (`debugstack`) and how often roster / battlefield events fired in the 2 s before. They're saved to `AimbotUIDB.chatProbe`, read after a /reload. Nothing is hidden or changed. Chat Mute diagnostics show whether it's hooked and how many it recorded.
