@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.45.1
+
+- **Probe for the battleground chat flood.** 2.44.2 diagnostics during the spam showed the message filter saw 0 lines, so the game adds them straight to the chat window. A post-hook on `ChatFrame1:AddMessage` now records, for the first 12 lines per session containing "the battle" (and up to 4 with secret text), the time, the text, the call stack (`debugstack`) and how often roster / battlefield events fired in the 2 s before. They're saved to `AimbotUIDB.chatProbe`, read after a /reload. Nothing is hidden or changed. Chat Mute diagnostics show whether it's hooked and how many it recorded.
+- Tests: new `probe_test.lua` (4).
+
 ## 2.45.0
 
 - **New module: Disenchant Values** (`Modules/DisenchantValue.lua`, key `devalue`; user: "gives me disenchant values of every single piece of gear and rarity that I find"). An item tooltip post-call (`TooltipDataProcessor`, Item; `OnTooltipSetItem` as a fallback) adds "Disenchants into" with each result's chance and count:

@@ -1,4 +1,4 @@
-AIMBOT UI  v2.45.0  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.45.1  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,10 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.45.1
+  - Chat Mute records where the battleground "joined / left the battle" lines come from
+    (saved on /reload) so the spam can be fixed. Nothing changes in game. /reload is enough.
 
 NEW IN 2.45.0
   - New module "Disenchant Values": every green, blue and purple weapon and armour

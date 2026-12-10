@@ -1159,6 +1159,65 @@ local function SecretFlood(frame, now)
     return false
 end
 
+-- 2.45.1: probe. The battleground "joined / left the battle" floods never reach the message
+-- filters (diagnostics: seen 0), so the game must add them straight to the chat window. A post-hook
+-- on ChatFrame1:AddMessage records where the first lines that mention "the battle" come from
+-- (call stack) plus how often roster events fired just before, into AimbotUIDB.chatProbe, so it
+-- can be read from the saved variables after a /reload. Lines with secret text are recorded too
+-- (stack only). At most 12 entries per session; nothing is changed or hidden here.
+local probe = { evts = {}, n = 0, secretN = 0 }
+local PROBE_EVENTS = { "GROUP_ROSTER_UPDATE", "UPDATE_BATTLEFIELD_SCORE", "UPDATE_BATTLEFIELD_STATUS",
+    "PVP_MATCH_ACTIVE", "RAID_ROSTER_UPDATE", "PARTY_MEMBER_ENABLE", "PARTY_MEMBER_DISABLE",
+    "UNIT_CONNECTION", "INSTANCE_GROUP_SIZE_CHANGED" }
+local function ProbeCount(ev)
+    local t = probe.evts[ev]
+    if not t then t = {}; probe.evts[ev] = t end
+    local now = GetTime()
+    t[#t + 1] = now
+    while t[1] and now - t[1] > 2 do table.remove(t, 1) end
+end
+local function ProbeLine(frame, text)
+    if probe.n >= 12 or probe.busy then return end
+    local secret = NS.IsSecret(text)
+    local hit = false
+    if not secret and type(text) == "string" then
+        local ok, m = pcall(string.find, text, "the battle", 1, true)
+        hit = ok and m and true or false
+    elseif secret then
+        if probe.secretN >= 4 then return end
+        hit = true
+    end
+    if not hit then return end
+    probe.busy = true
+    probe.n = probe.n + 1
+    if secret then probe.secretN = probe.secretN + 1 end
+    local counts = {}
+    for _, ev in ipairs(PROBE_EVENTS) do
+        local t = probe.evts[ev]
+        if t and #t > 0 then counts[#counts + 1] = ev .. "=" .. #t end
+    end
+    local okS, stack = pcall(debugstack, 3, 8, 0)
+    NS.db.chatProbe = NS.db.chatProbe or {}
+    local list = NS.db.chatProbe
+    if probe.n == 1 then wipe(list) end
+    list[#list + 1] = {
+        when = date and date("%H:%M:%S") or "",
+        text = secret and "(secret text)" or text,
+        events2s = table.concat(counts, " "),
+        stack = okS and stack or "?",
+        version = NS.version,
+    }
+    probe.busy = false
+end
+M._t_ProbeLine = ProbeLine
+local function ProbeInit()
+    for _, ev in ipairs(PROBE_EVENTS) do pcall(NS.On, ev, function() ProbeCount(ev) end) end
+    if ChatFrame1 and ChatFrame1.AddMessage then
+        pcall(hooksecurefunc, ChatFrame1, "AddMessage", function(frame, text) pcall(ProbeLine, frame, text) end)
+        probe.hooked = true
+    end
+end
+
 local function SysFilter(frame, event, msg, ...)
     local s = S()
     if not (s.enabled and s.sysRepeat) then return false end
@@ -1200,6 +1259,7 @@ function M:Init()
     if add then
         for event in pairs(EVENT_CAT) do pcall(add, event, ChatFilter) end
         for _, event in ipairs(SYS_EVENTS) do pcall(add, event, SysFilter) end
+        pcall(ProbeInit)
         M.filtersAdded = true
     end
 
@@ -1229,6 +1289,7 @@ function M:Diagnose()
         s.sysRepeat and "hidden" or "shown", s.sysRepeatSeconds or 10, M.sysStats.hidden, tostring(M.sysStats.last or "none")))
     NS.Print(string.format("  game lines with hidden text (battlegrounds / instances): seen %d   dropped in floods %d",
         M.sysStats.secretSeen, M.sysStats.secretHidden))
+    NS.Print(string.format("  battle-line probe: hooked %s   recorded %d (saved on /reload)", tostring(probe.hooked), probe.n))
     NS.Print(string.format("  muted players: %d   muted guilds: %d   words: %d   never-mute: %d players, %d guilds",
         #idx.players, #idx.guilds, #idx.words, #idx.keepPlayers, #idx.keepGuilds))
     NS.Print(string.format("  speak times: %d   mode: %s   clock: %s", #idx.windows, tostring(s.mode), tostring(s.clock)))
