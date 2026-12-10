@@ -1,4 +1,4 @@
-AIMBOT UI  v2.44.2  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.44.3  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.44.3
+  - Privacy: private mode no longer turns itself on at every login. It stays off unless
+    you turn it on (box, key binding or /aprivacy). New option "Turn private mode on at
+    every login / reload" if you want the old behaviour. /reload is enough.
 
 NEW IN 2.44.2
   - Chat Mute: repeated game messages are now also stopped inside battlegrounds, where

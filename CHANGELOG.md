@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.44.3
+
+- **Private mode off by default** (user: it kept enabling itself and hiding names; at level 60 they want to see names). `Init` used to call `SetActive(true)` at every login whenever the module was on, ignoring `startOn`. Now it does only when `startOn` is set. `startOn` defaults to false; old saves (where `startOn = true` did nothing) are reset to false once, marked with `startOnV2`. New checkbox "Turn private mode on at every login / reload". Head-name settings are restored from `savedBubbles` as before when private mode goes off.
+- Tests: new `privacy_start_test.lua` (7); 5 of them fail on 2.44.2.
+
 ## 2.44.2
 
 - **Repeated game messages in battlegrounds** (user screenshot: "4 players have joined the battle." flooding chat with 2.44.1 installed). `CHAT_MSG_SYSTEM` is `SecretInChatMessagingLockdown`: in battlegrounds and instances its text is secret, and 2.44.1 let secret lines through because they can't be compared. Secret system lines are now rate limited per chat window without reading them: up to 3 in 2 s show; past that, secret lines are hidden until none has come for 3 s. Readable lines still use the exact-repeat check.

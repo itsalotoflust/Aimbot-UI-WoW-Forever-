@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.44.2**
+**Current version: 2.44.3**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.44.3
+
+- **Privacy: private mode is off by default.** It no longer switches itself on at every login and reload, so names stay visible unless you turn it on (the box in the Privacy tab, your key binding or `/aprivacy`). Want it on every time? Tick "Turn private mode on at every login / reload". `/reload` is enough.
 
 ## What's new in 2.44.2
 

@@ -26,7 +26,7 @@ local M = {
         .. "you, keeps whispers out of chat, and has a Be Right Back screen.",
     defaults = {
         enabled     = true,
-        startOn     = true,                    -- (kept for old saves) private mode is always on at login
+        startOn     = false,                   -- 2.44.3: turn private mode on at every login / reload (off by default)
         names       = "class",                 -- "class", "player" or "hidden"
         frames      = true,                    -- unit frames, party and raid frames
         nameplates  = true,
@@ -1058,8 +1058,12 @@ function M:Init()
     _G.SLASH_AIMBOTPRIVACY1 = "/aprivacy"
     _G.SlashCmdList["AIMBOTPRIVACY"] = Slash
 
-    -- Private mode always starts ON at login / reload (turn the whole Privacy module off to disable it).
-    if S().enabled then
+    -- 2.44.3: private mode no longer forces itself on at every login. It starts on only if
+    -- "Turn private mode on at login" is ticked. Old saves had startOn = true without it doing
+    -- anything (it was always on), so that value is reset once.
+    local s = S()
+    if not s.startOnV2 then s.startOn = false; s.startOnV2 = true end
+    if s.enabled and s.startOn then
         C_Timer.After(1, function() M.SetActive(true, true) end)
     end
 end
@@ -1134,6 +1138,8 @@ function M.Build(page)
                 or "|cffff6666Names, whispers and location details are hidden.|r")
             or "Everything is showing normally. Turn it on before you go live.")
     end)
+    page:Check("Turn private mode on at every login / reload", function() return S().startOn end,
+        function(v) S().startOn = v end)
     page:Note("Set a key under Game Menu > Options > Key Bindings > Aimbot UI, or type /aprivacy. "
         .. "/aprivacy brb shows the Be right back screen.")
 
