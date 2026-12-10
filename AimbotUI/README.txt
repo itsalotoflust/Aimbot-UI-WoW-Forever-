@@ -1,4 +1,4 @@
-AIMBOT UI  v2.44.3  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.45.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,12 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.45.0
+  - New module "Disenchant Values": every green, blue and purple weapon and armour
+    tooltip shows what it disenchants into, with the chances, each material's
+    Auctionator price, the expected value, and whether that beats the vendor price.
+    NEW FILE: close the game completely and start it again (a /reload won't load it).
 
 NEW IN 2.44.3
   - Privacy: private mode no longer turns itself on at every login. It stays off unless

@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.44.3**
+**Current version: 2.45.0**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.45.0
+
+- **New module: Disenchant Values.** Hover any green, blue or purple weapon or armour piece (rings, necks, trinkets and cloaks too) to see what it disenchants into, with the chance of each result. With Auctionator installed it also shows each material's price, the expected disenchant value of the item, and whether disenchanting beats selling it to a vendor. Options: chances, prices, vendor comparison, Shift-only. **New file: restart the game** (a `/reload` won't pick it up).
 
 ## What's new in 2.44.3
 

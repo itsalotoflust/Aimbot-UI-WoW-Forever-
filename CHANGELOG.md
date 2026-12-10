@@ -2,6 +2,17 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.45.0
+
+- **New module: Disenchant Values** (`Modules/DisenchantValue.lua`, key `devalue`; user: "gives me disenchant values of every single piece of gear and rarity that I find"). An item tooltip post-call (`TooltipDataProcessor`, Item; `OnTooltipSetItem` as a fallback) adds "Disenchants into" with each result's chance and count:
+  - **Eligible:** quality 2-4 weapons (class 2) and armour (class 4), not cosmetic, shirts, tabards, bags or ammo.
+  - **The table:** the Classic disenchant table by item level (base level from `GetItemInfo`; required level + 5 when it's missing). Green: armour 75% dust / weapons 75% essence, shards 5% (10% at 21-25, none up to 15). Blue: one shard, plus a 0.5% Nexus Crystal at 56+. Purple: 2-4 radiant/brilliant shards, a Nexus Crystal at 56-60, 1-2 at 61+. WoW Forever keeps the Classic materials (checked against Forever disenchanting guides, which list the same rows by required level).
+  - **Prices:** `Auctionator.API.v1.GetAuctionPriceByItemID` (caller "Aimbot UI"): each material's average stack value, the expected value per item, and a line saying whether disenchanting beats the vendor price.
+  - **Options:** chances, prices, vendor comparison, Shift only, heading colour.
+  - Diagnostics: hook, Auctionator found, tooltips added, the Illusion Dust price.
+- New file in the TOC: the game has to be restarted once.
+- Tests: new `devalue_test.lua` (37).
+
 ## 2.44.3
 
 - **Private mode off by default** (user: it kept enabling itself and hiding names; at level 60 they want to see names). `Init` used to call `SetActive(true)` at every login whenever the module was on, ignoring `startOn`. Now it does only when `startOn` is set. `startOn` defaults to false; old saves (where `startOn = true` did nothing) are reset to false once, marked with `startOnV2`. New checkbox "Turn private mode on at every login / reload". Head-name settings are restored from `savedBubbles` as before when private mode goes off.
