@@ -1138,11 +1138,39 @@ local SYS_EVENTS = { "CHAT_MSG_SYSTEM", "CHAT_MSG_BG_SYSTEM_NEUTRAL", "CHAT_MSG_
     "CHAT_MSG_BG_SYSTEM_HORDE" }
 local sysSeen = setmetatable({}, { __mode = "k" })   -- chat window -> { [text] = time last shown }
 local sysPrune = 0
-M.sysStats = { hidden = 0, last = nil }
+M.sysStats = { hidden = 0, last = nil, secretSeen = 0, secretHidden = 0 }
+
+-- 2.44.2: inside battlegrounds and instances the game hides the text of system lines from addons
+-- (chat messaging lockdown), so they can't be compared. Those are rate limited instead, per chat
+-- window: up to SECRET_BURST lines in SECRET_SPAN seconds show; past that, hidden-text lines are
+-- dropped until none has come for SECRET_QUIET seconds. The text is never read.
+local SECRET_BURST, SECRET_SPAN, SECRET_QUIET = 3, 2, 3
+local secretRate = setmetatable({}, { __mode = "k" })   -- chat window -> { times = {...}, flood = bool, lastAt }
+local function SecretFlood(frame, now)
+    local r = secretRate[frame]
+    if not r then r = { times = {}, flood = false, lastAt = 0 }; secretRate[frame] = r end
+    if r.flood and now - r.lastAt >= SECRET_QUIET then r.flood = false; wipe(r.times) end
+    r.lastAt = now
+    if r.flood then return true end
+    local t = r.times
+    t[#t + 1] = now
+    while t[1] and now - t[1] > SECRET_SPAN do table.remove(t, 1) end
+    if #t > SECRET_BURST then r.flood = true; return true end
+    return false
+end
+
 local function SysFilter(frame, event, msg, ...)
     local s = S()
     if not (s.enabled and s.sysRepeat) then return false end
-    if type(msg) ~= "string" or NS.IsSecret(msg) or msg == "" then return false end
+    if NS.IsSecret(msg) then
+        M.sysStats.secretSeen = M.sysStats.secretSeen + 1
+        if SecretFlood(frame or "?", GetTime()) then
+            M.sysStats.secretHidden = M.sysStats.secretHidden + 1
+            return true
+        end
+        return false
+    end
+    if type(msg) ~= "string" or msg == "" then return false end
     local now = GetTime()
     local key = frame or "?"
     local t = sysSeen[key]
@@ -1199,6 +1227,8 @@ function M:Diagnose()
     NS.Print(string.format("  filters registered: %s   enabled: %s", tostring(M.filtersAdded), tostring(s.enabled)))
     NS.Print(string.format("  repeated game messages: %s (%d s)   hidden this session: %d   last: %s",
         s.sysRepeat and "hidden" or "shown", s.sysRepeatSeconds or 10, M.sysStats.hidden, tostring(M.sysStats.last or "none")))
+    NS.Print(string.format("  game lines with hidden text (battlegrounds / instances): seen %d   dropped in floods %d",
+        M.sysStats.secretSeen, M.sysStats.secretHidden))
     NS.Print(string.format("  muted players: %d   muted guilds: %d   words: %d   never-mute: %d players, %d guilds",
         #idx.players, #idx.guilds, #idx.words, #idx.keepPlayers, #idx.keepGuilds))
     NS.Print(string.format("  speak times: %d   mode: %s   clock: %s", #idx.windows, tostring(s.mode), tostring(s.clock)))

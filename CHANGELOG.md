@@ -2,6 +2,12 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.44.2
+
+- **Repeated game messages in battlegrounds** (user screenshot: "4 players have joined the battle." flooding chat with 2.44.1 installed). `CHAT_MSG_SYSTEM` is `SecretInChatMessagingLockdown`: in battlegrounds and instances its text is secret, and 2.44.1 let secret lines through because they can't be compared. Secret system lines are now rate limited per chat window without reading them: up to 3 in 2 s show; past that, secret lines are hidden until none has come for 3 s. Readable lines still use the exact-repeat check.
+- Chat Mute diagnostics: how many hidden-text game lines were seen and how many were dropped in floods.
+- Tests: `sysrepeat_test.lua` 19 (secret flood: 3 shown / 27 hidden, still hidden while flooding, shown again after 3 s quiet, single secret lines unaffected); the new checks fail on 2.44.1.
+
 ## 2.44.1
 
 - **Repeated game messages hidden** (user screenshot: "Luiche Mage has left the battle." about 30 times every 0.5 s in a battleground). The lines come from the game, not from Aimbot UI: no module adds chat lines or filters system events. New chat filter in Chat Mute on `CHAT_MSG_SYSTEM` and `CHAT_MSG_BG_SYSTEM_NEUTRAL` / `_ALLIANCE` / `_HORDE`. A line identical to one the same chat window showed less than `sysRepeatSeconds` (10) ago is hidden; each hidden repeat restarts the clock, so a steady stream stays hidden until it pauses. Kept per chat window, since the filter runs once per window. Secret text is left alone; old entries are pruned every 30 s.

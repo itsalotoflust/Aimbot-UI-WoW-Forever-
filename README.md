@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.44.1**
+**Current version: 2.44.2**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.44.2
+
+- **Repeated game messages stopped in battlegrounds too.** Inside battlegrounds the game hides chat text from addons, so 2.44.1 couldn't tell the lines were repeats. Now a burst of those lines shows only the first 3; the rest are hidden until they stop for 3 seconds. Same toggle: Chat Mute → "Hide repeated game messages". `/reload` is enough.
 
 ## What's new in 2.44.1
 
