@@ -55,6 +55,7 @@ local M = {
         spam = false,  spamSeconds = 30,
         -- 2.44.1: the game's own system lines repeated (e.g. "X has left the battle." 30 times a second)
         sysRepeat = true, sysRepeatSeconds = 10,
+        bgSummaryOff = true,       -- 2.45.6: switch off the game's battleground join/leave summary
         caps = false,  capsMin = 12,
         links = false,
         strangers = false,   -- public channels only: hide people who are not friends, guild or group
@@ -1277,7 +1278,7 @@ local BATTLE_KEYS = { "joined the battle", "left the battle" }
 local bgRecent = setmetatable({}, { __mode = "k" })    -- chat window -> { [text] = time last shown }
 local bgDrop = setmetatable({}, { __mode = "k" })      -- chat window -> { [text] = true } to thin out
 local bgScheduled = false
-M.bgStats = { removed = 0, hooked = 0 }
+M.bgStats = { removed = 0, hooked = 0, seen = 0, marked = 0, stops = 0, source = "not looked for" }
 local function IsBattleLine(t)
     if type(t) ~= "string" or NS.IsSecret(t) then return false end
     for _, k in ipairs(BATTLE_KEYS) do
@@ -1291,6 +1292,8 @@ local function BGSweep()
         bgDrop[frame] = nil
         local seen = {}
         local function pred(message)
+            -- the chat window may hand over the text or the whole line entry
+            if type(message) == "table" then message = message.message end
             if type(message) ~= "string" or NS.IsSecret(message) or not set[message] then return false end
             if seen[message] then
                 M.bgStats.removed = M.bgStats.removed + 1
@@ -1306,6 +1309,7 @@ M._t_BGSweep = BGSweep
 local function BGLine(frame, text)
     local s = S()
     if not (s.enabled and s.sysRepeat) or not IsBattleLine(text) then return end
+    M.bgStats.seen = M.bgStats.seen + 1
     local now = GetTime()
     local r = bgRecent[frame]
     if not r then r = {}; bgRecent[frame] = r end
@@ -1315,6 +1319,7 @@ local function BGLine(frame, text)
         local d = bgDrop[frame]
         if not d then d = {}; bgDrop[frame] = d end
         d[text] = true
+        M.bgStats.marked = M.bgStats.marked + 1
         if not bgScheduled then
             bgScheduled = true
             if C_Timer and C_Timer.After then C_Timer.After(0, BGSweep) else BGSweep() end
@@ -1322,6 +1327,53 @@ local function BGLine(frame, text)
     end
 end
 M._t_BGLine = BGLine
+-- 2.45.6: stop the game's battleground join/leave summary at its source. The frame using
+-- BattlegroundChatFiltersMixin has StartBGChatFilter / StopBGChatFilter; Stop removes its
+-- CHAT_MSG_SYSTEM filter and clears its name lists, so the summary has nothing left to post. It is
+-- called right after the game starts it (post-hook) and on entering the world. The single
+-- "X has joined / left the battle." lines then come through as normal system lines, where exact
+-- repeats are hidden by the filter above. Method calls only; nothing is written on the frame.
+local bgSource
+local function FindBGSource()
+    if bgSource then return bgSource end
+    if not EnumerateFrames then M.bgStats.source = "can't search frames"; return nil end
+    local f = EnumerateFrames()
+    local n = 0
+    while f and n < 20000 do
+        n = n + 1
+        local okS, stop = pcall(function() return f.StopBGChatFilter end)
+        local okT, start = pcall(function() return f.StartBGChatFilter end)
+        if okS and okT and type(stop) == "function" and type(start) == "function" then
+            bgSource = f
+            M.bgStats.source = "found"
+            return f
+        end
+        f = EnumerateFrames(f)
+    end
+    M.bgStats.source = "not found"
+    return nil
+end
+M._t_FindBGSource = FindBGSource
+local function StopBGSource()
+    local s = S()
+    if not (s.enabled and s.sysRepeat and s.bgSummaryOff ~= false) then return end
+    local f = FindBGSource()
+    if f and pcall(f.StopBGChatFilter, f) then M.bgStats.stops = M.bgStats.stops + 1 end
+end
+M._t_StopBGSource = StopBGSource
+local function BGSourceInit()
+    local f = FindBGSource()
+    if f then
+        pcall(hooksecurefunc, f, "StartBGChatFilter", function()
+            if C_Timer and C_Timer.After then C_Timer.After(0, StopBGSource) else StopBGSource() end
+        end)
+    end
+    local function Later() if C_Timer and C_Timer.After then C_Timer.After(1, StopBGSource) else StopBGSource() end end
+    NS.On("PLAYER_ENTERING_WORLD", Later)
+    NS.On("PLAYER_ENTERING_BATTLEGROUND", Later)
+    StopBGSource()
+end
+
 local function BGHook()
     for i = 1, (NUM_CHAT_WINDOWS or 10) do
         local f = _G["ChatFrame" .. i]
@@ -1374,6 +1426,7 @@ function M:Init()
         for event in pairs(EVENT_CAT) do pcall(add, event, ChatFilter) end
         for _, event in ipairs(SYS_EVENTS) do pcall(add, event, SysFilter) end
         pcall(BGHook)                    -- 2.45.5 (the 2.45.1-2.45.4 probe is no longer started)
+        pcall(BGSourceInit)              -- 2.45.6
         M.filtersAdded = true
     end
 
@@ -1403,8 +1456,9 @@ function M:Diagnose()
         s.sysRepeat and "hidden" or "shown", s.sysRepeatSeconds or 10, M.sysStats.hidden, tostring(M.sysStats.last or "none")))
     NS.Print(string.format("  game lines with hidden text (battlegrounds / instances): seen %d   dropped in floods %d",
         M.sysStats.secretSeen, M.sysStats.secretHidden))
-    NS.Print(string.format("  battleground summary repeats: chat windows hooked %d   repeats removed this session %d",
-        M.bgStats.hooked, M.bgStats.removed))
+    local b = M.bgStats
+    NS.Print(string.format("  battleground summary: game's summary code %s, switched off %d times   chat windows hooked %d   battle lines seen %d   repeats marked %d   removed %d",
+        b.source, b.stops, b.hooked, b.seen, b.marked, b.removed))
     NS.Print(string.format("  muted players: %d   muted guilds: %d   words: %d   never-mute: %d players, %d guilds",
         #idx.players, #idx.guilds, #idx.words, #idx.keepPlayers, #idx.keepGuilds))
     NS.Print(string.format("  speak times: %d   mode: %s   clock: %s", #idx.windows, tostring(s.mode), tostring(s.clock)))
@@ -1635,6 +1689,9 @@ function M.Build(page)
     page:Check("Hide repeated game messages", function() return S().sysRepeat end,
         function(v) S().sysRepeat = v end,
         "Hides a system line (yellow game text, battleground messages) when the exact same line came in a moment ago, e.g. \"X has left the battle.\" over and over.")
+    page:Check("Switch off the game's battleground \"players have joined\" summary", function() return S().bgSummaryOff ~= false end,
+        function(v) S().bgSummaryOff = v; if v then pcall(StopBGSource) end end,
+        "On Forever the game's battleground summary keeps re-posting itself. Off: you get the single \"X has joined the battle.\" lines instead. Turning it back on takes effect in your next battleground.")
     page:Slider("Game message repeat window", 2, 60, 1, function() return S().sysRepeatSeconds end,
         function(v) S().sysRepeatSeconds = v end, function(v) return v .. " s" end)
     page:Check("Hide ALL-CAPS shouting", function() return S().caps end,

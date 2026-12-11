@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.45.5**
+**Current version: 2.45.6**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.45.6
+
+- **Battleground spam, take two.** Removing the repeated summary lines after they appeared didn't catch them in game. Now Chat Mute switches the game's battleground "N players have joined the battle" summary off at its source each time a battleground starts, so it can't loop. You'll see the single "X has joined the battle." lines instead. Option: Chat Mute → "Switch off the game's battleground summary" (on). `/reload` is enough.
 
 ## What's new in 2.45.5
 

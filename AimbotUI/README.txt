@@ -1,4 +1,4 @@
-AIMBOT UI  v2.45.5  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.45.6  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.45.6
+  - Battleground spam: the game's own "N players have joined the battle" summary is now
+    switched off at its source when a battleground starts (Chat Mute option, on). You get
+    the single "X has joined the battle." lines instead. /reload is enough.
 
 NEW IN 2.45.5
   - Fixed the battleground chat spam ("N players have joined the battle." over and

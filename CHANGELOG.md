@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.45.6
+
+- **Battleground summary switched off at its source** (user: still spammed with 2.45.5; diagnostics: 10 chat windows hooked, 0 repeats removed). The frame using `BattlegroundChatFiltersMixin` is found by walking `EnumerateFrames` for `StartBGChatFilter` + `StopBGChatFilter` (pcall per frame). `StopBGChatFilter` removes its `CHAT_MSG_SYSTEM` filter and clears `ADDED_PLAYERS` / `SUBTRACTED_PLAYERS`, so the summary has nothing to post. It's called from a post-hook on `StartBGChatFilter` (next frame), 1 s after `PLAYER_ENTERING_WORLD` / `PLAYER_ENTERING_BATTLEGROUND`, and at load. Method calls only. New setting `bgSummaryOff` (on) with a checkbox.
+- The 2.45.5 removal stays as a backup; its predicate now also accepts a line entry table (`.message`), in case the window hands those over.
+- Chat Mute diagnostics: whether the summary code was found, how often it was switched off, battle lines seen, repeats marked, repeats removed.
+- Tests: `bgflood_test.lua` 10.
+
 ## 2.45.5
 
 - **Battleground summary flood fixed** (user screenshots: "11/12/35 players have joined the battle." flooding chat). The 2.45.4 counts showed 102,804 lines added to ChatFrame1 with no chat event (`_direct`); the 2.45.1 stacks showed them coming from `Blizzard_ChatFrame/Mainline/BattlegroundChatFilters.lua:125` (`AddMessage`). That's the game's own battleground join/leave summary, meant to post once every 5 s, which on Forever keeps re-posting. Its text is readable.
