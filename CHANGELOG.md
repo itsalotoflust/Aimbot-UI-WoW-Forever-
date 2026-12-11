@@ -2,6 +2,14 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.45.5
+
+- **Battleground summary flood fixed** (user screenshots: "11/12/35 players have joined the battle." flooding chat). The 2.45.4 counts showed 102,804 lines added to ChatFrame1 with no chat event (`_direct`); the 2.45.1 stacks showed them coming from `Blizzard_ChatFrame/Mainline/BattlegroundChatFilters.lua:125` (`AddMessage`). That's the game's own battleground join/leave summary, meant to post once every 5 s, which on Forever keeps re-posting. Its text is readable.
+  - Fix: a post-hook on every chat window's `AddMessage`. A line containing "joined the battle" / "left the battle" that the same window showed less than `sysRepeatSeconds` (10 s) ago is marked. On the next frame one `RemoveMessagesByPredicate` pass per window removes the extra copies and keeps one. Secret lines and other lines are untouched. Same `sysRepeat` toggle.
+  - The game's own posting still runs; only what reaches the chat window is cleaned.
+- The 2.45.1-2.45.4 probe is no longer started (diagnosis done). Chat Mute diagnostics now show chat windows hooked and repeats removed.
+- Tests: new `bgflood_test.lua` (7).
+
 ## 2.45.4
 
 - **Probe: which event adds each line.** The 2.45.1 recording showed the flood lines have secret text (the call stack came back secret too) and still reach `ChatFrame1:AddMessage` via the chat frame's `MessageEventHandler`, while the message filters never see them (Chat Mute counted 0). A `HookScript("OnEvent")` post-hook on ChatFrame1 now books every line `AddMessage` added during that event under the event's name. `AimbotUIDB.chatProbeCounts[event]` holds `seen` / `lines` / `secret`; lines with no chat event in the same frame go under `_direct`. Fresh each session; a secret stack is saved as "(secret)".

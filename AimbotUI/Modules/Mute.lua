@@ -1266,6 +1266,72 @@ local function ProbeInit()
     end
 end
 
+-- 2.45.5: the battleground summary flood. The 2.45.1-2.45.4 recordings found its source: the
+-- game's Blizzard_ChatFrame/Mainline/BattlegroundChatFilters.lua posts "N players have joined the
+-- battle." (and the "left" lines) straight to the chat window with AddMessage, so message filters
+-- never see it, and on Forever it keeps re-posting the same summary (102,804 such lines in one
+-- session). The text is readable. A post-hook on each chat window's AddMessage spots a battle line
+-- the same window already showed less than the repeat window ago; on the next frame those repeats
+-- are removed with RemoveMessagesByPredicate (one pass per window per frame), keeping one copy.
+local BATTLE_KEYS = { "joined the battle", "left the battle" }
+local bgRecent = setmetatable({}, { __mode = "k" })    -- chat window -> { [text] = time last shown }
+local bgDrop = setmetatable({}, { __mode = "k" })      -- chat window -> { [text] = true } to thin out
+local bgScheduled = false
+M.bgStats = { removed = 0, hooked = 0 }
+local function IsBattleLine(t)
+    if type(t) ~= "string" or NS.IsSecret(t) then return false end
+    for _, k in ipairs(BATTLE_KEYS) do
+        if t:find(k, 1, true) then return true end
+    end
+    return false
+end
+local function BGSweep()
+    bgScheduled = false
+    for frame, set in pairs(bgDrop) do
+        bgDrop[frame] = nil
+        local seen = {}
+        local function pred(message)
+            if type(message) ~= "string" or NS.IsSecret(message) or not set[message] then return false end
+            if seen[message] then
+                M.bgStats.removed = M.bgStats.removed + 1
+                return true
+            end
+            seen[message] = true
+            return false
+        end
+        if frame.RemoveMessagesByPredicate then pcall(frame.RemoveMessagesByPredicate, frame, pred) end
+    end
+end
+M._t_BGSweep = BGSweep
+local function BGLine(frame, text)
+    local s = S()
+    if not (s.enabled and s.sysRepeat) or not IsBattleLine(text) then return end
+    local now = GetTime()
+    local r = bgRecent[frame]
+    if not r then r = {}; bgRecent[frame] = r end
+    local last = r[text]
+    r[text] = now
+    if last and now - last < (s.sysRepeatSeconds or 10) then
+        local d = bgDrop[frame]
+        if not d then d = {}; bgDrop[frame] = d end
+        d[text] = true
+        if not bgScheduled then
+            bgScheduled = true
+            if C_Timer and C_Timer.After then C_Timer.After(0, BGSweep) else BGSweep() end
+        end
+    end
+end
+M._t_BGLine = BGLine
+local function BGHook()
+    for i = 1, (NUM_CHAT_WINDOWS or 10) do
+        local f = _G["ChatFrame" .. i]
+        if f and f.AddMessage then
+            local ok = pcall(hooksecurefunc, f, "AddMessage", function(frame, text) pcall(BGLine, frame, text) end)
+            if ok then M.bgStats.hooked = M.bgStats.hooked + 1 end
+        end
+    end
+end
+
 local function SysFilter(frame, event, msg, ...)
     local s = S()
     if not (s.enabled and s.sysRepeat) then return false end
@@ -1307,7 +1373,7 @@ function M:Init()
     if add then
         for event in pairs(EVENT_CAT) do pcall(add, event, ChatFilter) end
         for _, event in ipairs(SYS_EVENTS) do pcall(add, event, SysFilter) end
-        pcall(ProbeInit)
+        pcall(BGHook)                    -- 2.45.5 (the 2.45.1-2.45.4 probe is no longer started)
         M.filtersAdded = true
     end
 
@@ -1337,7 +1403,8 @@ function M:Diagnose()
         s.sysRepeat and "hidden" or "shown", s.sysRepeatSeconds or 10, M.sysStats.hidden, tostring(M.sysStats.last or "none")))
     NS.Print(string.format("  game lines with hidden text (battlegrounds / instances): seen %d   dropped in floods %d",
         M.sysStats.secretSeen, M.sysStats.secretHidden))
-    NS.Print(string.format("  battle-line probe: hooked %s   recorded %d (saved on /reload)", tostring(probe.hooked), probe.n))
+    NS.Print(string.format("  battleground summary repeats: chat windows hooked %d   repeats removed this session %d",
+        M.bgStats.hooked, M.bgStats.removed))
     NS.Print(string.format("  muted players: %d   muted guilds: %d   words: %d   never-mute: %d players, %d guilds",
         #idx.players, #idx.guilds, #idx.words, #idx.keepPlayers, #idx.keepGuilds))
     NS.Print(string.format("  speak times: %d   mode: %s   clock: %s", #idx.windows, tostring(s.mode), tostring(s.clock)))

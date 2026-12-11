@@ -1,4 +1,4 @@
-AIMBOT UI  v2.45.4  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.45.5  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,12 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.45.5
+  - Fixed the battleground chat spam ("N players have joined the battle." over and
+    over). The game's own battleground summary keeps re-posting itself on Forever;
+    Chat Mute now removes the repeats right after they're added, keeping one copy.
+    /reload is enough.
 
 NEW IN 2.45.4
   - Chat Mute's recorder also notes which game event adds each chat line (saved on
