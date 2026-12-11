@@ -55,7 +55,6 @@ local M = {
         spam = false,  spamSeconds = 30,
         -- 2.44.1: the game's own system lines repeated (e.g. "X has left the battle." 30 times a second)
         sysRepeat = true, sysRepeatSeconds = 10,
-        bgSummaryOff = true,       -- 2.45.6: switch off the game's battleground join/leave summary
         caps = false,  capsMin = 12,
         links = false,
         strangers = false,   -- public channels only: hide people who are not friends, guild or group
@@ -1355,8 +1354,7 @@ local function FindBGSource()
 end
 M._t_FindBGSource = FindBGSource
 local function StopBGSource()
-    local s = S()
-    if not (s.enabled and s.sysRepeat and s.bgSummaryOff ~= false) then return end
+    do return end                    -- 2.45.7: disabled for good, see the note where it was started
     local f = FindBGSource()
     if f and pcall(f.StopBGChatFilter, f) then M.bgStats.stops = M.bgStats.stops + 1 end
 end
@@ -1426,7 +1424,9 @@ function M:Init()
         for event in pairs(EVENT_CAT) do pcall(add, event, ChatFilter) end
         for _, event in ipairs(SYS_EVENTS) do pcall(add, event, SysFilter) end
         pcall(BGHook)                    -- 2.45.5 (the 2.45.1-2.45.4 probe is no longer started)
-        pcall(BGSourceInit)              -- 2.45.6
+        -- 2.45.7: BGSourceInit is NOT started. Calling the game's StopBGChatFilter from addon code
+        -- tainted its battleground chat code: every frame afterwards it errored with "attempted to
+        -- iterate a table that cannot be accessed while tainted" (63,000+ errors). Never call it.
         M.filtersAdded = true
     end
 
@@ -1689,9 +1689,6 @@ function M.Build(page)
     page:Check("Hide repeated game messages", function() return S().sysRepeat end,
         function(v) S().sysRepeat = v end,
         "Hides a system line (yellow game text, battleground messages) when the exact same line came in a moment ago, e.g. \"X has left the battle.\" over and over.")
-    page:Check("Switch off the game's battleground \"players have joined\" summary", function() return S().bgSummaryOff ~= false end,
-        function(v) S().bgSummaryOff = v; if v then pcall(StopBGSource) end end,
-        "On Forever the game's battleground summary keeps re-posting itself. Off: you get the single \"X has joined the battle.\" lines instead. Turning it back on takes effect in your next battleground.")
     page:Slider("Game message repeat window", 2, 60, 1, function() return S().sysRepeatSeconds end,
         function(v) S().sysRepeatSeconds = v end, function(v) return v .. " s" end)
     page:Check("Hide ALL-CAPS shouting", function() return S().caps end,

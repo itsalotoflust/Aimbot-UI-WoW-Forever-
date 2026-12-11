@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.45.7
+
+- **Reverted 2.45.6's source stop** (user, BugSack: "63307x attempted to iterate a table that cannot be accessed while tainted (execution tainted by 'AimbotUI')"). Calling the game's `StopBGChatFilter` from addon code tainted the battleground chat code, and its OnUpdate then errored every frame. `BGSourceInit` is no longer started, `StopBGSource` returns at once, and the setting and checkbox are gone. Never call into `BattlegroundChatFiltersMixin`. The 2.45.5 removal (post-hook on `AddMessage` plus `RemoveMessagesByPredicate`) stays.
+- Tests: `bgflood_test.lua` 9 (StopBGChatFilter never called).
+
 ## 2.45.6
 
 - **Battleground summary switched off at its source** (user: still spammed with 2.45.5; diagnostics: 10 chat windows hooked, 0 repeats removed). The frame using `BattlegroundChatFiltersMixin` is found by walking `EnumerateFrames` for `StartBGChatFilter` + `StopBGChatFilter` (pcall per frame). `StopBGChatFilter` removes its `CHAT_MSG_SYSTEM` filter and clears `ADDED_PLAYERS` / `SUBTRACTED_PLAYERS`, so the summary has nothing to post. It's called from a post-hook on `StartBGChatFilter` (next frame), 1 s after `PLAYER_ENTERING_WORLD` / `PLAYER_ENTERING_BATTLEGROUND`, and at load. Method calls only. New setting `bgSummaryOff` (on) with a checkbox.

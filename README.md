@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.45.6**
+**Current version: 2.45.7**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.45.7
+
+- **Urgent fix:** 2.45.6's battleground change caused a flood of "attempted to iterate a table that cannot be accessed while tainted" errors. It's removed. `/reload` is enough.
 
 ## What's new in 2.45.6
 
