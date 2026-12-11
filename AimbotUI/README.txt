@@ -1,4 +1,4 @@
-AIMBOT UI  v2.45.7  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.45.8  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,12 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.45.8
+  - Chat Mute no longer filters the game's yellow system lines. Its filter there could
+    taint the game's battleground summary code, which then errors every frame ("attempted
+    to iterate a table that cannot be accessed while tainted") and re-posts "N players
+    have joined the battle." forever. /reload is enough.
 
 NEW IN 2.45.7
   - URGENT FIX: 2.45.6 caused tens of thousands of "attempted to iterate a table that

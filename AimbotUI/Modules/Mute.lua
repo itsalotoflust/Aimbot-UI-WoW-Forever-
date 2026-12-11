@@ -1134,7 +1134,12 @@ end
 -- (seen: "<name> has left the battle." many times a second after someone left a battleground).
 -- A line identical to one this chat window showed in the last few seconds is hidden. Kept per
 -- chat window: the filter runs once for every window that shows the line. Secret text is left alone.
-local SYS_EVENTS = { "CHAT_MSG_SYSTEM", "CHAT_MSG_BG_SYSTEM_NEUTRAL", "CHAT_MSG_BG_SYSTEM_ALLIANCE",
+-- 2.45.8: NOT on CHAT_MSG_SYSTEM. The game's battleground summary (BattlegroundChatFiltersMixin)
+-- filters CHAT_MSG_SYSTEM too; an addon filter running before it taints it, after which it can't
+-- clear its name lists ("attempted to iterate a table that cannot be accessed while tainted", every
+-- frame) and re-posts "N players have joined the battle." forever. The user's BugGrabber log shows
+-- that error blamed on several addons over two weeks, on Aimbot UI once this filter existed.
+local SYS_EVENTS = { "CHAT_MSG_BG_SYSTEM_NEUTRAL", "CHAT_MSG_BG_SYSTEM_ALLIANCE",
     "CHAT_MSG_BG_SYSTEM_HORDE" }
 local sysSeen = setmetatable({}, { __mode = "k" })   -- chat window -> { [text] = time last shown }
 local sysPrune = 0

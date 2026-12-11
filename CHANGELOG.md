@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.45.8
+
+- **No filter on CHAT_MSG_SYSTEM** (user: same taint error, 74,506x, after 2.45.7). The user's `!BugGrabber.lua` shows the same "attempted to iterate a table that cannot be accessed while tainted" error blamed on TellMeWhen (Dec 2, 2,104), LuckyMenu (Dec 9, 2,079), QuestieTrace (Dec 11, 81,181) and Aimbot UI (Dec 11, 71,827). The flood and the error are one game bug: `BattlegroundChatFiltersMixin` runs its own `CHAT_MSG_SYSTEM` message filter. Once its execution is tainted (an addon filter ran before it in the same filter loop), its `OnUpdate` can't clear `ADDED_PLAYERS` / `SUBTRACTED_PLAYERS`, so it errors and re-posts the summary every frame. BugSack blames whichever addon last tainted it. Chat Mute's repeat filter (since 2.44.1) is removed from `CHAT_MSG_SYSTEM`; it stays on the `CHAT_MSG_BG_SYSTEM_*` events, which the game's summary doesn't use.
+- Tests: `sysrepeat_test.lua` checks there's no filter on `CHAT_MSG_SYSTEM`.
+
 ## 2.45.7
 
 - **Reverted 2.45.6's source stop** (user, BugSack: "63307x attempted to iterate a table that cannot be accessed while tainted (execution tainted by 'AimbotUI')"). Calling the game's `StopBGChatFilter` from addon code tainted the battleground chat code, and its OnUpdate then errored every frame. `BGSourceInit` is no longer started, `StopBGSource` returns at once, and the setting and checkbox are gone. Never call into `BattlegroundChatFiltersMixin`. The 2.45.5 removal (post-hook on `AddMessage` plus `RemoveMessagesByPredicate`) stays.
