@@ -1,4 +1,4 @@
-AIMBOT UI  v2.46.5  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.46.6  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,12 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.46.6
+  - Game Font: fixed the shield text ("absorb") disappearing completely in 2.46.5. The
+    game's own text is now only hidden once the lowercase copy is confirmed on screen;
+    otherwise the game's text shows as normal. The last few combat lines are recorded
+    (shown by /aimbot diag) to finish the fix. /reload is enough.
 
 NEW IN 2.46.5
   - Game Font: the green text over your character ("+856(absorb)") was spread out again.

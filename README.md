@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.46.5**
+**Current version: 2.46.6**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.46.6
+
+- **Fixed: shield text disappeared completely.** With 2.46.5 the "absorb" text from Ice Barrier didn't show at all. The game's own text is now only hidden once Aimbot UI's lowercase copy is confirmed on screen. If the copy can't be shown, the game's text appears as normal. Aimbot UI also records what happens to the last few combat lines (`/aimbot diag` shows them) so the lowercase version can be finished. `/reload` is enough.
 
 ## What's new in 2.46.5
 

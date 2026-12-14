@@ -2,6 +2,12 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.46.6
+
+- **No text at all on Ice Barrier with 2.46.5** (user). The game's line was made see-through but the twin was not seen, and the cause can't be told offline. Fail-safe: after the twin is set up, its `IsVisible()`, `GetStringWidth()` and `GetCenter()` are checked. The game's line is only made see-through when the twin is visible, has a non-zero, non-secret width and has a position. Otherwise the twin is hidden and the game's line stays as it is.
+- Diagnostics: `combatLog` (last 12 entries) in `AimbotUIDB.mod.gamefont`, saved on `/reload`. Each entry holds the step (`twin set` / `twin not usable, game line kept` / `twin SetFont refused` / `twin SetText failed` / `twin SetPoint failed` / `twin hidden early`), the twin's visibility, width and centre, the game line's centre and alpha, whether the message is secret, and the font flags. `/aimbot diag` prints the last 5.
+- Tests: `test_gamefont.lua` adds: invisible twin keeps the game line visible; no twin left showing; failure and success are logged; log capped at 12. 3 of the new checks fail on 2.46.5. 54 checks in total.
+
 ## 2.46.5
 
 - **Combat text spread out again with 2.46.4** (user screenshot: "+ 8 5 6 ( a b s o - b )"). `SystemFont_World` (which `CombatTextFont` inherits) is declared `fixedSize="true"`. A combat text font string lays out any non-game font with wide gaps, whatever size `SetFont` gets. So the game's lines are no longer given our font.

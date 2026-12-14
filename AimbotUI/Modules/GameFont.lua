@@ -227,6 +227,24 @@ end
 local combatHooked, combatLines = false, 0
 local fileMissing                 -- set in Apply (declared here so the hook can see it)
 
+-- 2.46.6: what happened to the last few combat lines, saved in AimbotUIDB on /reload so the
+-- cause can be read from the SavedVariables file (and shown by /aimbot diag).
+local function Note(entry)
+    local db = NS.db and NS.db.mod and NS.db.mod.gamefont
+    if not db then return end
+    local log = db.combatLog
+    if type(log) ~= "table" then log = {}; db.combatLog = log end
+    entry.t = GetTime and math.floor(GetTime() * 10) / 10 or 0
+    table.insert(log, entry)
+    while #log > 12 do table.remove(log, 1) end
+end
+local function Safe(v)
+    if issecret(v) then return "<secret>" end
+    if type(v) == "number" then return math.floor(v * 100 + 0.5) / 100 end
+    if v == nil then return "nil" end
+    return tostring(v)
+end
+
 local twinFrame
 local twins = {}                  -- game font string -> our twin font string
 local live = {}                   -- game font string -> true while its twin is showing
@@ -238,6 +256,9 @@ local function UpdateTwins()
         if not okV or issecret(visible) or not visible then
             twin:Hide()
             live[line] = nil
+            if twin._aimbotSince and GetTime and GetTime() - twin._aimbotSince < 0.5 then
+                Note({ step = "twin hidden early: game line not visible", visible = Safe(visible), ok = Safe(okV) })
+            end
         else
             local okA, a = pcall(line.GetAlpha, line)
             if okA and type(a) == "number" and not issecret(a) then twin:SetAlpha(a) end
@@ -288,20 +309,52 @@ local function OnCombatAdd(frame, message, _, r, g, b, displayType)
         if okF and type(fl) == "string" and not issecret(fl) then flags = fl end
     end
     local okF, done = pcall(twin.SetFont, twin, PathFor(db.font), CombatHeight(), flags)
-    if not okF or done == false then return end          -- font refused: leave the game's line
-    if not pcall(twin.SetText, twin, message) then return end
+    if not okF or done == false then
+        Note({ step = "twin SetFont refused", ok = Safe(okF), done = Safe(done) })
+        return                                            -- leave the game's line as it is
+    end
+    local okT, errT = pcall(twin.SetText, twin, message)
+    if not okT then
+        Note({ step = "twin SetText failed", msgSecret = Safe(issecret(message)), err = tostring(errT):sub(1, 120) })
+        return
+    end
     twin:SetTextColor(r, g, b, 1)
     twin:SetShadowColor(0, 0, 0, 1)
     twin:SetShadowOffset(1, -1)
     twin:ClearAllPoints()
-    twin:SetPoint("CENTER", line, "CENTER", 0, 0)
+    local okP, errP = pcall(twin.SetPoint, twin, "CENTER", line, "CENTER", 0, 0)
+    if not okP then
+        Note({ step = "twin SetPoint failed", err = tostring(errP):sub(1, 120) })
+        twin:Hide()
+        return
+    end
     twin:SetAlpha(1)
     twin:Show()
+
+    -- Only hide the game's copy once ours can be seen: shown, has a width, sits on screen.
+    local _, vis = pcall(twin.IsVisible, twin)
+    local _, w = pcall(twin.GetStringWidth, twin)
+    local _, cx, cy = pcall(twin.GetCenter, twin)
+    local _, lx, ly = pcall(line.GetCenter, line)
+    local _, la = pcall(line.GetAlpha, line)
+    local info = { step = "twin set", visible = Safe(vis), width = Safe(w), x = Safe(cx), y = Safe(cy),
+        lineX = Safe(lx), lineY = Safe(ly), lineAlpha = Safe(la), msgSecret = Safe(issecret(message)),
+        font = PathFor(db.font), flags = flags }
+    local good = vis == true and type(w) == "number" and not issecret(w) and w > 0
+        and type(cx) == "number" and not issecret(cx)
+    if not good then
+        info.step = "twin not usable, game line kept"
+        Note(info)
+        twin:Hide()
+        return
+    end
+    twin._aimbotSince = GetTime and GetTime() or 0
     live[line] = true
     -- hide the game's own copy of the line (it keeps moving and fading underneath)
     pcall(line.SetTextColor, line, r, g, b, 0)
     pcall(line.SetShadowColor, line, 0, 0, 0, 0)
     combatLines = combatLines + 1
+    Note(info)
 end
 M._OnCombatAdd = OnCombatAdd     -- for the offline tests
 
@@ -399,6 +452,16 @@ function M:Diagnose()
     NS.Print("  UNIT_NAME_FONT = " .. tostring(_G.UNIT_NAME_FONT))
     NS.Print("  offered to SharedMedia addons: " .. tostring(lsmDone))
     NS.Print("  combat text hooked: " .. tostring(combatHooked) .. "   lines set: " .. tostring(combatLines))
+    local log = s.combatLog
+    if type(log) == "table" then
+        for i = math.max(1, #log - 4), #log do
+            local e = log[i]
+            local parts = {}
+            for k, v in pairs(e) do if k ~= "step" and k ~= "font" then parts[#parts + 1] = k .. "=" .. tostring(v) end end
+            table.sort(parts)
+            NS.Print("    " .. tostring(e.step) .. "  " .. table.concat(parts, " "))
+        end
+    end
 end
 
 ----------------------------------------------------------------------
