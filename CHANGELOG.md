@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.46.5
+
+- **Combat text spread out again with 2.46.4** (user screenshot: "+ 8 5 6 ( a b s o - b )"). `SystemFont_World` (which `CombatTextFont` inherits) is declared `fixedSize="true"`. A combat text font string lays out any non-game font with wide gaps, whatever size `SetFont` gets. So the game's lines are no longer given our font.
+  - Twin lines: the post-hook on `CombatText:AddMessage(message, scroll, r, g, b, displayType)` takes the newest `activeFontStrings` entry (read only). For non-crit lines it shows one of our own font strings (on our own full-screen frame, MEDIUM strata). The twin is anchored CENTER to the game's line, with `message`, `r,g,b`, our font at `CombatTextConstants.MessageHeight` (25), `CombatTextFont`'s flags and a 1,-1 black shadow. The game's line gets `SetTextColor(r,g,b,0)` and `SetShadowColor(0,0,0,0)`, so it keeps moving and fading underneath. Our `OnUpdate` copies its `GetAlpha()` to the twin and hides the twin once the line is no longer visible.
+  - On every `AddMessage` the reused line's old twin is hidden first. The game's own `SetTextColor(r,g,b)` resets the line's alpha, so crits and option-off lines show normally. If `SetFont` or `SetText` on the twin fails (for example a secret message), the game's line is left untouched.
+- Tests: `test_gamefont.lua` 11 rewritten (twin font and size; text; colour; game line see-through; follows fade; hidden at release; crit reuse shows the game copy; option off; module off; one twin; hooked once; no leaked globals). 6 of its checks fail on 2.46.4. 49 checks in total.
+
 ## 2.46.4
 
 - **Combat text squashed into a dotted line** (user screenshot after 2.46.2). Building `CombatTextFont` at 25 with our font and letting the game call `SetTextHeight(25)` made the glyphs tiny. Any non-game font reacts badly to the `SetTextHeight` shrink. The 2.46.2 resize is removed: `CombatTextFont` / `CombatTextFontOutline` are skipped again and keep their file and size.

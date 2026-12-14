@@ -1,4 +1,4 @@
-AIMBOT UI  v2.46.4  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.46.5  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.46.5
+  - Game Font: the green text over your character ("+856(absorb)") was spread out again.
+    Aimbot UI now draws its own copy of each line in the lowercase font, following the
+    game's line as it floats and fades, and hides the game's copy. /reload is enough.
 
 NEW IN 2.46.4
   - Game Font: fixed the green text over your character ("+856(absorb)") being squashed

@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.46.4**
+**Current version: 2.46.5**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.46.5
+
+- **Shield and heal text, third try.** The green "+856(absorb)" text was spread out again in 2.46.4. Aimbot UI now draws its own copy of each line in the lowercase font. The copy follows the game's line as it floats up and fades, and the game's copy is hidden. Critical heals still use the game's font. `/reload` is enough.
 
 ## What's new in 2.46.4
 

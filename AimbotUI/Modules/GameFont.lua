@@ -214,37 +214,94 @@ end
 
 ----------------------------------------------------------------------
 -- Floating combat text (Blizzard_CombatText)
--- Post-hook on the CombatText frame's AddMessage. After the game has set up the new line, it
--- is the last entry of CombatText.activeFontStrings (read only). We call SetFont on that one
--- font string with our file at the shown size. Method calls in pcall only; the message text
--- is never read. Lines are set up from CombatTextFont again every time they are reused, so a
--- reused line starts from the game font.
+-- The game's combat text style is "fixed size": any font other than its own gets laid out with
+-- wide gaps, whatever size we give it (2.46.0, 2.46.4) or squashed (2.46.2). So since 2.46.5
+-- the game's lines are not given our font at all. Instead, after AddMessage (post-hook) each
+-- new non-crit line gets a twin: one of OUR font strings, on our own frame, anchored to the
+-- game's line, with the same text and colour in the lowercase font at the normal size. The
+-- game's line is made see-through (SetTextColor / SetShadowColor alpha 0, method calls) and
+-- keeps moving and fading as usual; our twin follows it and copies its fade every frame.
+-- Every reuse of a game line goes through AddMessage again, which resets its colour, so a
+-- reused line (crit, option off) shows normally and its old twin is hidden first.
 ----------------------------------------------------------------------
 local combatHooked, combatLines = false, 0
 local fileMissing                 -- set in Apply (declared here so the hook can see it)
 
-local function OnCombatAdd(frame, _, _, _, _, _, displayType)
+local twinFrame
+local twins = {}                  -- game font string -> our twin font string
+local live = {}                   -- game font string -> true while its twin is showing
+
+local function UpdateTwins()
+    for line in pairs(live) do
+        local twin = twins[line]
+        local okV, visible = pcall(line.IsVisible, line)
+        if not okV or issecret(visible) or not visible then
+            twin:Hide()
+            live[line] = nil
+        else
+            local okA, a = pcall(line.GetAlpha, line)
+            if okA and type(a) == "number" and not issecret(a) then twin:SetAlpha(a) end
+        end
+    end
+end
+M._UpdateTwins = UpdateTwins     -- for the offline tests
+
+local function TwinFor(line)
+    if not twinFrame then
+        twinFrame = CreateFrame("Frame", nil, UIParent)
+        twinFrame:SetAllPoints(UIParent)
+        twinFrame:SetFrameStrata("MEDIUM")
+        twinFrame:SetScript("OnUpdate", UpdateTwins)
+    end
+    local twin = twins[line]
+    if not twin then
+        twin = twinFrame:CreateFontString(nil, "OVERLAY")
+        twins[line] = twin
+    end
+    return twin
+end
+
+local function DropTwin(line)
+    if live[line] then
+        twins[line]:Hide()
+        live[line] = nil
+    end
+end
+
+local function OnCombatAdd(frame, message, _, r, g, b, displayType)
+    local list = type(frame) == "table" and frame.activeFontStrings
+    if type(list) ~= "table" then return end
+    local line = list[#list]
+    if type(line) ~= "table" or type(line.SetTextColor) ~= "function" then return end
+    DropTwin(line)                 -- this game line is being reused: its old twin goes
     local db = NS.db and NS.db.mod and NS.db.mod.gamefont
     if not (db and db.enabled and db.combat ~= false) or fileMissing then return end
     if issecret(displayType) or displayType == "crit" then return end
-    local list = type(frame) == "table" and frame.activeFontStrings
-    if type(list) ~= "table" then return end
-    local fs = list[#list]
-    if type(fs) ~= "table" or type(fs.SetFont) ~= "function" then return end
+    if issecret(r) or issecret(g) or issecret(b) then return end
+    if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return end
+
+    local twin = TwinFor(line)
     local flags = ""
     local base = _G.CombatTextFont
     if base and base.GetFont then
         local okF, _, _, fl = pcall(base.GetFont, base)
         if okF and type(fl) == "string" and not issecret(fl) then flags = fl end
     end
-    local okS, done = pcall(fs.SetFont, fs, PathFor(db.font), CombatHeight(), flags)
-    if okS and done ~= false then
-        combatLines = combatLines + 1
-    elseif base then
-        -- the client refused our file: back to the game's own setup for this line
-        pcall(fs.SetFontObject, fs, base)
-        pcall(fs.SetTextHeight, fs, CombatHeight())
-    end
+    local okF, done = pcall(twin.SetFont, twin, PathFor(db.font), CombatHeight(), flags)
+    if not okF or done == false then return end          -- font refused: leave the game's line
+    if not pcall(twin.SetText, twin, message) then return end
+    twin:SetTextColor(r, g, b, 1)
+    twin:SetShadowColor(0, 0, 0, 1)
+    twin:SetShadowOffset(1, -1)
+    twin:ClearAllPoints()
+    twin:SetPoint("CENTER", line, "CENTER", 0, 0)
+    twin:SetAlpha(1)
+    twin:Show()
+    live[line] = true
+    -- hide the game's own copy of the line (it keeps moving and fading underneath)
+    pcall(line.SetTextColor, line, r, g, b, 0)
+    pcall(line.SetShadowColor, line, 0, 0, 0, 0)
+    combatLines = combatLines + 1
 end
 M._OnCombatAdd = OnCombatAdd     -- for the offline tests
 
