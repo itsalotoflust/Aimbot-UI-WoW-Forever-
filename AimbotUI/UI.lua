@@ -53,6 +53,8 @@ UI.FONTS = {
     { "morpheus", "Morpheus",      "Fonts\\MORPHEUS.TTF" },
     { "damage1",  "Pepsi (Aimbot UI)",  MEDIA .. "damage1.ttf" },
     { "damage4",  "Bold (Aimbot UI)",   MEDIA .. "damage4.ttf" },
+    { "lower1",   "Aimbot Lowercase",   MEDIA .. "lowercase1.ttf" },
+    { "lower2",   "Aimbot Lowercase Alt", MEDIA .. "lowercase2.ttf" },
 }
 local function Font()
     local id = NS.db and W().font
@@ -3661,6 +3663,7 @@ end
 local ALIASES = {
     lorti = "lorti", skin = "lorti", ui = "lorti", style = "lorti",
     damage = "damage", font = "damage", fonts = "damage", nicedamage = "damage",
+    gamefont = "gamefont", uifont = "gamefont", lowercase = "gamefont", globalfont = "gamefont",
     sparkle = "sparkle", flash = "sparkle", buttonflash = "sparkle",
     mana = "manacost", cost = "manacost", costs = "manacost", manacost = "manacost",
     range = "range",

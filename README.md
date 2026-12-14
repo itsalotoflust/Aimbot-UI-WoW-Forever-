@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.45.8**
+**Current version: 2.46.0**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.46.0
+
+- **New module: Game Font** (Style group, off until you turn it on). Puts one font on the whole interface: unit frames, quest tracker, chat, tooltips, menus and nameplates. It comes with two all-lowercase fonts, where every capital letter is drawn as a small one, like the streamer UIs: **Aimbot Lowercase** (bold, condensed) and **Aimbot Lowercase Alt** (narrower). Names above heads change too, after you log out to character select and back in. Both fonts also appear in the font lists of Details!, WeakAuras and other SharedMedia addons, and in the Aimbot UI window's own font setting. Open it with `/aimbot gamefont`. **New files:** close the game completely and start it again (a `/reload` won't load them).
 
 ## What's new in 2.45.8
 

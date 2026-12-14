@@ -1,0 +1,324 @@
+--[[
+  Aimbot UI - Game Font
+  Puts one font on the whole game interface: unit frames, quest tracker, chat, tooltips,
+  bags, menus, nameplates, the damage meter... Comes with two all-lowercase fonts made for
+  Aimbot UI (every capital letter is drawn as a small letter, so "Mendo Vern" shows as
+  "mendo vern").
+
+  How: the game keeps its text styles in named Font objects (GameFontNormal, ChatFontNormal,
+  ObjectiveTrackerFont...). We call SetFont on each of them with our file and keep each
+  one's own size and outline. Only methods are called; no fields are written on Blizzard
+  objects. The original file of every object is remembered so turning the module off puts
+  them back.
+
+  Names above heads (UNIT_NAME_FONT) are read by the game once per login, so that part
+  needs a log out to the character select screen and back in.
+
+  The fonts are also offered to addons that use LibSharedMedia (Details!, WeakAuras, ...)
+  as "Aimbot Lowercase" and "Aimbot Lowercase Alt", whether this module is on or not.
+]]
+
+local ADDON_NAME, NS = ...
+
+local FONT_DIR = "Interface\\AddOns\\" .. ADDON_NAME .. "\\media\\fonts\\"
+
+local FONTS = {
+    { "lower1", "Aimbot Lowercase  (bold, condensed)", FONT_DIR .. "lowercase1.ttf" },
+    { "lower2", "Aimbot Lowercase Alt  (narrower)",    FONT_DIR .. "lowercase2.ttf" },
+}
+
+local M = {
+    name  = "Game Font",
+    group = "Style",
+    desc  = "Use one font on the whole game interface. Comes with two all-lowercase fonts "
+        .. "(every capital letter shows as a small letter, like streamer UIs). /reload is enough; "
+        .. "names above heads change after you log out to the character select screen and back in.",
+    defaults = {
+        enabled = false,
+        font    = "lower1",
+        names   = true,       -- names above heads (UNIT_NAME_FONT)
+    },
+}
+NS.RegisterModule("gamefont", M)
+M.FONTS = FONTS
+
+local function S() return NS.db.mod.gamefont end
+local issecret = NS.IsSecret or function() return false end
+
+local function PathFor(id)
+    for _, f in ipairs(FONTS) do
+        if f[1] == id then return f[3] end
+    end
+    return FONTS[1][3]
+end
+M.PathFor = PathFor
+
+local function NameOf(id)
+    for _, f in ipairs(FONTS) do
+        if f[1] == id then return f[2] end
+    end
+    return FONTS[1][2]
+end
+
+-- Midnight clients only use font files they registered at start-up (see Damage Font).
+-- true / false, or nil when the client has no way to tell.
+local function FileKnown(path)
+    local A = _G.C_UIFileAsset
+    if type(A) ~= "table" then return nil end
+    local answered, known = false, false
+    for _, fn in ipairs({ "IsLooseFile", "IsKnownFile" }) do
+        if type(A[fn]) == "function" then
+            local ok, v = pcall(A[fn], path)
+            if ok and type(v) == "boolean" then
+                answered = true
+                if v then known = true end
+            end
+        end
+    end
+    if not answered then return nil end
+    return known
+end
+
+----------------------------------------------------------------------
+-- Font objects
+----------------------------------------------------------------------
+-- Used when the client has no GetFonts(): the font objects most of the interface uses.
+local FALLBACK_NAMES = {
+    "SystemFont_Tiny", "SystemFont_Small", "SystemFont_Small2", "SystemFont_Med1", "SystemFont_Med2",
+    "SystemFont_Med3", "SystemFont_Large", "SystemFont_Huge1", "SystemFont_Huge2",
+    "SystemFont_Outline_Small", "SystemFont_Outline", "SystemFont_Shadow_Small", "SystemFont_Shadow_Med1",
+    "SystemFont_Shadow_Med2", "SystemFont_Shadow_Med3", "SystemFont_Shadow_Large", "SystemFont_Shadow_Huge1",
+    "SystemFont_OutlineThick_Huge2", "SystemFont_OutlineThick_Huge4", "SystemFont_OutlineThick_WTF",
+    "SystemFont_NamePlate", "SystemFont_LargeNamePlate", "SystemFont_NamePlateFixed",
+    "SystemFont_LargeNamePlateFixed", "SystemFont_World", "SystemFont_World_ThickOutline",
+    "GameFontNormal", "GameFontHighlight", "GameFontDisable", "GameFontNormalSmall",
+    "GameFontHighlightSmall", "GameFontDisableSmall", "GameFontNormalLarge", "GameFontHighlightLarge",
+    "GameFontNormalHuge", "GameFontNormalMed3", "GameFontWhite", "GameFontRed", "GameFontGreen",
+    "GameTooltipHeader", "GameTooltipText", "GameTooltipTextSmall", "Tooltip_Med", "Tooltip_Small",
+    "ChatFontNormal", "ChatFontSmall", "NumberFontNormal", "NumberFontNormalSmall", "NumberFontNormalLarge",
+    "NumberFontNormalHuge", "NumberFont_Outline_Med", "NumberFont_Outline_Large", "NumberFont_Shadow_Small",
+    "NumberFont_Shadow_Med", "QuestFont", "QuestFont_Large", "QuestTitleFont", "QuestFontNormalSmall",
+    "ObjectiveTrackerFont", "ObjectiveTrackerHeaderFont", "ObjectiveTrackerLineFont",
+    "ObjectiveFont", "FriendsFont_Normal", "FriendsFont_Small", "FriendsFont_Large", "FriendsFont_UserText",
+    "ErrorFont", "ZoneTextFont", "SubZoneTextFont", "PVPInfoTextFont", "CombatTextFont",
+    "TextStatusBarText", "TextStatusBarTextLarge", "WorldMapTextFont", "MailFont_Large",
+    "InvoiceFont_Med", "InvoiceFont_Small", "AchievementFont_Small", "DialogButtonNormalText",
+    "DialogButtonHighlightText", "BossEmoteNormalHuge", "ReputationDetailFont", "SpellFont_Small",
+}
+
+-- Every Font object we can reach: GetFonts() when the client has it, else the list above.
+local function EachFont(fn)
+    local seen = {}
+    local function visit(obj)
+        if obj and not seen[obj] and type(obj) ~= "string" then
+            seen[obj] = true
+            local okT, isFont = pcall(function() return obj.GetFont and obj.SetFont and true end)
+            if okT and isFont then fn(obj) end
+        end
+    end
+    local listed = false
+    if type(_G.GetFonts) == "function" then
+        local ok, list = pcall(_G.GetFonts)
+        if ok and type(list) == "table" then
+            listed = true
+            for _, entry in pairs(list) do
+                if type(entry) == "string" then visit(_G[entry]) else visit(entry) end
+            end
+        end
+    end
+    if not listed then
+        for _, name in ipairs(FALLBACK_NAMES) do visit(_G[name]) end
+    end
+end
+M._EachFont = EachFont   -- for the offline tests
+
+local originals = {}     -- font object -> the file it had before we changed it
+local changedCount = 0
+local fileMissing = false
+
+local function RestoreAll()
+    for obj, file in pairs(originals) do
+        local ok, _, size, flags = pcall(obj.GetFont, obj)
+        if ok and type(size) == "number" and not issecret(size) and size > 0 then
+            pcall(obj.SetFont, obj, file, size, flags or "")
+        end
+    end
+    originals = {}
+    changedCount = 0
+end
+
+local function SetAll(path)
+    local count = 0
+    EachFont(function(obj)
+        local ok, file, size, flags = pcall(obj.GetFont, obj)
+        if not ok or issecret(file) or issecret(size) or issecret(flags) then return end
+        if type(file) ~= "string" or type(size) ~= "number" or size <= 0 then return end
+        if file ~= path then
+            if originals[obj] == nil then originals[obj] = file end
+            local okS, done = pcall(obj.SetFont, obj, path, size, flags or "")
+            if not okS or done == false then
+                -- the client refused the file: put this one back as it was
+                pcall(obj.SetFont, obj, originals[obj], size, flags or "")
+                originals[obj] = nil
+                return
+            end
+        end
+        if originals[obj] ~= nil then count = count + 1 end
+    end)
+    changedCount = count
+end
+
+----------------------------------------------------------------------
+-- Names above heads (read by the game once per login)
+----------------------------------------------------------------------
+local blizzardNameFont = _G.UNIT_NAME_FONT
+local namesAtLoad          -- path that was in place when the game loaded our addon
+
+local function WantedNameFont()
+    local s = S()
+    if s.enabled and s.names and not fileMissing then return PathFor(s.font) end
+    return blizzardNameFont
+end
+
+local function SetNameFont()
+    local want = WantedNameFont()
+    if want and _G.UNIT_NAME_FONT ~= want then _G.UNIT_NAME_FONT = want end
+    if namesAtLoad == nil then namesAtLoad = want or false end
+end
+
+----------------------------------------------------------------------
+-- LibSharedMedia: offer both fonts to other addons
+----------------------------------------------------------------------
+local lsmDone = false
+local function RegisterSharedMedia()
+    if lsmDone or (type(_G.LibStub) ~= "table" and type(_G.LibStub) ~= "function") then return end
+    local okL, LSM = pcall(_G.LibStub, "LibSharedMedia-3.0", true)
+    if not okL or type(LSM) ~= "table" or type(LSM.Register) ~= "function" then return end
+    local mask = (LSM.LOCALE_BIT_western or 0) + (LSM.LOCALE_BIT_ruRU or 0)
+    if mask == 0 then mask = nil end
+    pcall(LSM.Register, LSM, "font", "Aimbot Lowercase", FONTS[1][3], mask)
+    pcall(LSM.Register, LSM, "font", "Aimbot Lowercase Alt", FONTS[2][3], mask)
+    lsmDone = true
+end
+
+----------------------------------------------------------------------
+-- Module
+----------------------------------------------------------------------
+function M:Apply()
+    local s = S()
+    local path = PathFor(s.font)
+    fileMissing = FileKnown(path) == false
+    if s.enabled and not fileMissing then
+        SetAll(path)
+    else
+        RestoreAll()
+    end
+    SetNameFont()
+    if M.Refresh then pcall(M.Refresh) end
+end
+
+local pending = false
+local function ApplySoon()
+    if pending then return end
+    pending = true
+    local after = C_Timer and C_Timer.After
+    local function run() pending = false; RegisterSharedMedia(); NS.ApplyModule("gamefont") end
+    if after then after(0, run) else run() end
+end
+
+-- Runs at ADDON_LOADED (early enough for the names-above-heads font).
+function M:Init()
+    SetNameFont()
+    RegisterSharedMedia()
+    -- addons that load after us can create new font objects or reset ours
+    NS.On("ADDON_LOADED", function(_, name)
+        if name == ADDON_NAME then return end
+        SetNameFont()
+        ApplySoon()
+    end)
+end
+
+function M:Diagnose()
+    local s = S()
+    NS.Print("  font selected: " .. NameOf(s.font) .. "   file: " .. PathFor(s.font))
+    local known = FileKnown(PathFor(s.font))
+    NS.Print("  game knows the font file: " .. (known == nil and "can't tell (no file API)" or tostring(known)))
+    NS.Print("  font styles changed: " .. tostring(changedCount)
+        .. "   GetFonts available: " .. tostring(type(_G.GetFonts) == "function"))
+    NS.Print("  UNIT_NAME_FONT = " .. tostring(_G.UNIT_NAME_FONT))
+    NS.Print("  offered to SharedMedia addons: " .. tostring(lsmDone))
+end
+
+----------------------------------------------------------------------
+-- Settings page
+----------------------------------------------------------------------
+function M.Build(page)
+    local options = {}
+    for _, f in ipairs(FONTS) do options[#options + 1] = { f[1], f[2] } end
+
+    page:Section("Font", "Which font the whole interface uses")
+    page:Cycle("Font", options,
+        function() return S().font end,
+        function(v) S().font = v; NS.ApplyModule("gamefont") end)
+    page:Check("Names above heads too", function() return S().names end,
+        function(v) S().names = v; NS.ApplyModule("gamefont") end,
+        "Player and NPC names in the world. Needs a log out to the character select screen and back in.")
+
+    page:Section("Preview", "How it looks", { pinned = true })
+    local box = page:Container()
+    box:SetContentHeight(70)
+    local big = box:CreateFontString(nil, "OVERLAY")
+    big:SetPoint("TOPLEFT", box, "TOPLEFT", 4, -4)
+    big:SetTextColor(1, 0.82, 0)
+    local small = box:CreateFontString(nil, "OVERLAY")
+    small:SetPoint("TOPLEFT", big, "BOTTOMLEFT", 0, -6)
+    small:SetTextColor(1, 1, 1)
+
+    local status = page:Note("")
+    local warn = page:Note("")
+    warn:SetTextColor(1, 0.6, 0.3)
+
+    function M.Refresh()
+        local path = PathFor(S().font)
+        if not big:SetFont(path, 22, "OUTLINE") then big:SetFont(STANDARD_TEXT_FONT, 22, "OUTLINE") end
+        if not small:SetFont(path, 15, "OUTLINE") then small:SetFont(STANDARD_TEXT_FONT, 15, "OUTLINE") end
+        big:SetText("The Wild King Must Die (Raid)")
+        small:SetText("Damage Done   1. Mendo Vern  1,806 (602)   Warsong Lumber Mill")
+        if not S().enabled then
+            status:SetText("Off: the game's own fonts are in use. Turn the module on to apply this font everywhere.")
+        else
+            status:SetText("On: " .. changedCount .. " text styles use this font. "
+                .. "Names above heads change after you log out to the character select screen and back in.")
+        end
+        if fileMissing then
+            warn:SetText("The game does not recognise the font file yet, so nothing was changed. "
+                .. "Fully quit World of Warcraft (not just log out) and start it again once - "
+                .. "files copied in while the game was running are only registered on a fresh start.")
+        else
+            warn:SetText("")
+        end
+        page:Reflow()
+    end
+    table.insert(page.refreshers, M.Refresh)
+    M.Refresh()
+
+    page:Section("Notes", "Other addons")
+    page:Note("Addons that pick their own font (Details!, WeakAuras, ElvUI, ...) keep it. In their font "
+        .. "setting choose \"Aimbot Lowercase\" - both fonts are added to their lists automatically.")
+    page:Note("The floating damage numbers are set in the Damage Font tab. The Aimbot UI window has its "
+        .. "own font setting too (Window tab -> Look -> Font).")
+    page:Note("Fonts: Roboto Condensed and Barlow Condensed (SIL Open Font License), changed so every "
+        .. "capital letter is drawn as a small letter. Licences are in media\\fonts.")
+end
+
+-- Live preview at the top of this tab (Sharp window style). Drawn on our own frames only.
+function M.LivePreview(stage)
+    local fs = stage:CreateFontString(nil, "OVERLAY")
+    fs:SetPoint("CENTER", stage, "CENTER", 0, -2)
+    return function()
+        local path = PathFor(NS.Mod("gamefont").font)
+        if not fs:SetFont(path, 26, "OUTLINE") then fs:SetFont(STANDARD_TEXT_FONT, 26, "OUTLINE") end
+        fs:SetTextColor(1, 0.82, 0)
+        fs:SetText("Yesmasterxo Forever")
+    end
+end

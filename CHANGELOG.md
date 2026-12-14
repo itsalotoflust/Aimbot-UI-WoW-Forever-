@@ -2,6 +2,18 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.46.0
+
+- **New module `Modules/GameFont.lua` ("Game Font", Style group, `enabled = false` by default).** User asked for the all-lowercase streamer look (screenshot: every word lowercase across unit frames, quest tracker and the damage meter). The lowercase comes from the font file itself, so the module ships two fonts and applies one to every Font object:
+  - `media/fonts/lowercase1.ttf` "Aimbot Lowercase": Roboto Condensed at weight 700 (static instance), closest match to the screenshot. `lowercase2.ttf` "Aimbot Lowercase Alt": Barlow Condensed Bold. In both, the cmap points every capital (Latin, accented, Cyrillic, Greek) at its lowercase glyph, and the fonts are renamed. SIL OFL 1.1, licence texts in `media/fonts`, noted in CREDITS.txt.
+  - Walks `GetFonts()` (falls back to a list of ~80 common Font object names) and calls `SetFont(path, size, flags)` on each one, keeping its size and outline. Method calls in pcall only, no fields written. Secret values are skipped. The original file of each object is remembered and put back when the module is turned off. If the client refuses the file (`SetFont` returns false), that object is restored. If `C_UIFileAsset` says the file isn't registered yet (copied in while the game was running), nothing changes and the tab says to restart the game.
+  - "Names above heads too" (on): sets `UNIT_NAME_FONT` at `ADDON_LOADED`, the way Damage Font sets `DAMAGE_TEXT_FONT`. Applies after a log out to character select.
+  - Re-applies one frame after any other addon loads, so new font objects are covered.
+  - Registers both fonts with LibSharedMedia-3.0 ("Aimbot Lowercase", "Aimbot Lowercase Alt", western + ruRU) when it's loaded, whether the module is on or not.
+  - Settings tab: font picker, names option, live preview, status line (how many text styles were changed), and the Sharp style live preview. `/aimbot diag` reports the font, whether the file is known, styles changed, `UNIT_NAME_FONT` and SharedMedia.
+- Window font list (`UI.FONTS`): adds both lowercase fonts. Slash aliases: `gamefont`, `uifont`, `lowercase`, `globalfont`.
+- Tests: new `test_gamefont.lua` (29), which fails on 2.45.8 (module missing). It covers: off by default; switching keeps size and outline; restoring on off; names option; refused file; unregistered file; secret sizes; the `GetFonts`-less fallback; SharedMedia; files shipped.
+
 ## 2.45.8
 
 - **No filter on CHAT_MSG_SYSTEM** (user: same taint error, 74,506x, after 2.45.7). The user's `!BugGrabber.lua` shows the same "attempted to iterate a table that cannot be accessed while tainted" error blamed on TellMeWhen (Dec 2, 2,104), LuckyMenu (Dec 9, 2,079), QuestieTrace (Dec 11, 81,181) and Aimbot UI (Dec 11, 71,827). The flood and the error are one game bug: `BattlegroundChatFiltersMixin` runs its own `CHAT_MSG_SYSTEM` message filter. Once its execution is tainted (an addon filter ran before it in the same filter loop), its `OnUpdate` can't clear `ADDED_PLAYERS` / `SUBTRACTED_PLAYERS`, so it errors and re-posts the summary every frame. BugSack blames whichever addon last tainted it. Chat Mute's repeat filter (since 2.44.1) is removed from `CHAT_MSG_SYSTEM`; it stays on the `CHAT_MSG_BG_SYSTEM_*` events, which the game's summary doesn't use.

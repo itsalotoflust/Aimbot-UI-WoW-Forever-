@@ -45,3 +45,7 @@ side table instead of fields on those frames, and its settings are drawn in the 
 from Easy Frames; UI-TargetingFrame-V3-Ring.tga and UI-TargetingFrame-Target-V3-Ring.tga are
 Easy Frames' frame art with the box's borders cut away (for the bar heights). See
 Modules\EasyFrames\LICENSE-EasyFrames.txt.
+
+Game Font: media\fonts\lowercase1.ttf is built from Roboto Condensed (The Roboto Project Authors)
+and lowercase2.ttf from Barlow Condensed (The Barlow Project Authors), both under the SIL Open
+Font License 1.1 (licence texts in media\fonts). Changed so capital letters use the small-letter shapes.

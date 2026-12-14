@@ -1,4 +1,4 @@
-AIMBOT UI  v2.45.8  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.46.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,16 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.46.0
+  - New module "Game Font" (Style group, off until you turn it on): puts one font on the
+    whole interface - unit frames, quest tracker, chat, tooltips, menus, nameplates.
+    Comes with two all-lowercase fonts (every capital shows as a small letter, like
+    streamer UIs): "Aimbot Lowercase" (bold, condensed) and "Aimbot Lowercase Alt".
+    Names above heads change too after a log out to character select and back in.
+    Both fonts also show up in Details!, WeakAuras and other SharedMedia font lists,
+    and in the Aimbot UI window font list. Open with /aimbot gamefont.
+    NEW FILES: close the game completely and start it again (a /reload won't load them).
 
 NEW IN 2.45.8
   - Chat Mute no longer filters the game's yellow system lines. Its filter there could
