@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.46.3
+
+- Game Font live preview text changed from "Yesmasterxo Forever" to "Aimbot from Ascension" (user request). The lowercase font draws it as "aimbot from ascension".
+- Tests: `test_gamefont.lua` 12 (preview text). It fails on 2.46.2. 40 checks in total.
+
 ## 2.46.2
 
 - **Combat text over your character uses the lowercase font, spaced correctly** (user: wants "+856(Absorb)" lowercase without the 2.46.0 gaps). Cause of the gaps: Blizzard's `CombatTextFont` / `CombatTextFontOutline` inherit `SystemFont_World` (built at the big world size), and `CombatTextMixin:AddMessage` shrinks each line with `SetTextHeight(CombatTextConstants.MessageHeight)` (25). With the replacement font the glyphs shrink but the advances keep the build size. Now these two font objects get our font at `CombatTextConstants.MessageHeight` (fallback 25), so normal lines draw at scale 1. Their original file and size are remembered and put back. Crits grow to 30-60 with `SetTextHeight`, so they may sit a little tighter.

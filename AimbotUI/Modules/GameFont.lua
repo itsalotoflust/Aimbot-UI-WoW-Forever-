@@ -378,6 +378,6 @@ function M.LivePreview(stage)
         local path = PathFor(NS.Mod("gamefont").font)
         if not fs:SetFont(path, 26, "OUTLINE") then fs:SetFont(STANDARD_TEXT_FONT, 26, "OUTLINE") end
         fs:SetTextColor(1, 0.82, 0)
-        fs:SetText("Yesmasterxo Forever")
+        fs:SetText("Aimbot from Ascension")
     end
 end
