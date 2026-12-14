@@ -1,4 +1,4 @@
-AIMBOT UI  v2.46.1  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.46.2  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.46.2
+  - Game Font: the floating text over your character (heals, "+856(absorb)" from shields)
+    is lowercase now too, with normal letter spacing. Option "Floating combat text too" (on).
+    /reload is enough.
 
 NEW IN 2.46.1
   - Game Font no longer changes the floating combat text (e.g. "+856 (absorb)" over a

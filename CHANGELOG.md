@@ -2,6 +2,12 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.46.2
+
+- **Combat text over your character uses the lowercase font, spaced correctly** (user: wants "+856(Absorb)" lowercase without the 2.46.0 gaps). Cause of the gaps: Blizzard's `CombatTextFont` / `CombatTextFontOutline` inherit `SystemFont_World` (built at the big world size), and `CombatTextMixin:AddMessage` shrinks each line with `SetTextHeight(CombatTextConstants.MessageHeight)` (25). With the replacement font the glyphs shrink but the advances keep the build size. Now these two font objects get our font at `CombatTextConstants.MessageHeight` (fallback 25), so normal lines draw at scale 1. Their original file and size are remembered and put back. Crits grow to 30-60 with `SetTextHeight`, so they may sit a little tighter.
+- New option `combat` (on): "Floating combat text too". `SystemFont_World` and other world text stay skipped.
+- Tests: `test_gamefont.lua` 11 rewritten (combat font at 25 with outline kept; option off and module off restore file and size; world text untouched; no leaked globals). 4 of its checks fail on 2.46.1. 39 checks in total.
+
 ## 2.46.1
 
 - **Game Font skips combat text and world text** (user screenshot: the shield absorb text "+856 (absorb)" drawn with huge gaps between letters). The game draws floating combat text in the 3D world (Slug) and spaces it badly with the replacement font. Font objects whose name matches `^CombatText`, `^SystemFont_World`, `^WorldFont` or `Damage` are skipped. If one was changed earlier in the session, its original font is put back. Damage numbers stay with the Damage Font module. The tab note says so.

@@ -37,6 +37,7 @@ local M = {
         enabled = false,
         font    = "lower1",
         names   = true,       -- names above heads (UNIT_NAME_FONT)
+        combat  = true,       -- 2.46.2: floating combat text over your character (heals, absorbs)
     },
 }
 NS.RegisterModule("gamefont", M)
@@ -133,6 +134,7 @@ end
 M._EachFont = EachFont   -- for the offline tests
 
 local originals = {}     -- font object -> the file it had before we changed it
+local origSize = {}      -- font object -> size before we changed it (combat text only)
 local changedCount = 0
 local fileMissing = false
 
@@ -140,10 +142,11 @@ local function RestoreAll()
     for obj, file in pairs(originals) do
         local ok, _, size, flags = pcall(obj.GetFont, obj)
         if ok and type(size) == "number" and not issecret(size) and size > 0 then
-            pcall(obj.SetFont, obj, file, size, flags or "")
+            pcall(obj.SetFont, obj, file, origSize[obj] or size, flags or "")
         end
     end
     originals = {}
+    origSize = {}
     changedCount = 0
 end
 
@@ -151,9 +154,26 @@ end
 -- text). The game lays these out letter by letter, so another font comes out widely spaced.
 -- Combat numbers belong to the Damage Font tab anyway. Left alone, and put back if changed.
 local SKIP_PATTERNS = { "^CombatText", "^SystemFont_World", "^WorldFont", "Damage" }
-local function Skipped(obj)
+
+-- 2.46.2: the floating combat text over your character ("+856(absorb)", heals, crits) uses
+-- CombatTextFont. The game builds it at the big world size (~64) and then shrinks each line
+-- with SetTextHeight(25). With our font the letters shrink but the gaps between them don't,
+-- which spread the text out. So these two get our font at the size the game draws them at.
+local COMBAT_FONTS = { CombatTextFont = true, CombatTextFontOutline = true }
+local function CombatHeight()
+    local C = _G.CombatTextConstants
+    local h = type(C) == "table" and C.MessageHeight
+    if type(h) == "number" and not issecret(h) and h > 0 then return h end
+    return 25
+end
+local function FontName(obj)
     local okN, name = pcall(function() return obj.GetName and obj:GetName() end)
-    if not okN or type(name) ~= "string" or issecret(name) then return false end
+    if not okN or type(name) ~= "string" or issecret(name) then return nil end
+    return name
+end
+local function Skipped(obj)
+    local name = FontName(obj)
+    if not name or COMBAT_FONTS[name] then return false end
     for _, pat in ipairs(SKIP_PATTERNS) do
         if name:find(pat) then return true end
     end
@@ -161,7 +181,7 @@ local function Skipped(obj)
 end
 M._Skipped = Skipped     -- for the offline tests
 
-local function SetAll(path)
+local function SetAll(path, combatOn)
     local count = 0
     EachFont(function(obj)
         if Skipped(obj) then
@@ -177,13 +197,25 @@ local function SetAll(path)
         local ok, file, size, flags = pcall(obj.GetFont, obj)
         if not ok or issecret(file) or issecret(size) or issecret(flags) then return end
         if type(file) ~= "string" or type(size) ~= "number" or size <= 0 then return end
-        if file ~= path then
+        local newSize = size
+        if COMBAT_FONTS[FontName(obj) or ""] and combatOn then
+            newSize = CombatHeight()
+        elseif COMBAT_FONTS[FontName(obj) or ""] then
+            -- combat text option off: leave it (and put it back if we changed it)
+            if originals[obj] ~= nil then
+                pcall(obj.SetFont, obj, originals[obj], origSize[obj] or size, flags or "")
+                originals[obj], origSize[obj] = nil, nil
+            end
+            return
+        end
+        if file ~= path or newSize ~= size then
             if originals[obj] == nil then originals[obj] = file end
-            local okS, done = pcall(obj.SetFont, obj, path, size, flags or "")
+            if newSize ~= size and origSize[obj] == nil then origSize[obj] = size end
+            local okS, done = pcall(obj.SetFont, obj, path, newSize, flags or "")
             if not okS or done == false then
                 -- the client refused the file: put this one back as it was
-                pcall(obj.SetFont, obj, originals[obj], size, flags or "")
-                originals[obj] = nil
+                pcall(obj.SetFont, obj, originals[obj], origSize[obj] or size, flags or "")
+                originals[obj], origSize[obj] = nil, nil
                 return
             end
         end
@@ -233,7 +265,7 @@ function M:Apply()
     local path = PathFor(s.font)
     fileMissing = FileKnown(path) == false
     if s.enabled and not fileMissing then
-        SetAll(path)
+        SetAll(path, s.combat ~= false)
     else
         RestoreAll()
     end
@@ -287,6 +319,9 @@ function M.Build(page)
     page:Check("Names above heads too", function() return S().names end,
         function(v) S().names = v; NS.ApplyModule("gamefont") end,
         "Player and NPC names in the world. Needs a log out to the character select screen and back in.")
+    page:Check("Floating combat text too", function() return S().combat ~= false end,
+        function(v) S().combat = v; NS.ApplyModule("gamefont") end,
+        "Heals, absorbs and shields over your character, like \"+856(absorb)\". Needs a /reload.")
 
     page:Section("Preview", "How it looks", { pinned = true })
     local box = page:Container()
@@ -329,7 +364,7 @@ function M.Build(page)
     page:Section("Notes", "Other addons")
     page:Note("Addons that pick their own font (Details!, WeakAuras, ElvUI, ...) keep it. In their font "
         .. "setting choose \"Aimbot Lowercase\" - both fonts are added to their lists automatically.")
-    page:Note("Floating combat text (damage, healing, \"+856 (absorb)\") keeps the game's font: it is set in the Damage Font tab. The Aimbot UI window has its "
+    page:Note("The damage numbers over enemies are set in the Damage Font tab. The Aimbot UI window has its "
         .. "own font setting too (Window tab -> Look -> Font).")
     page:Note("Fonts: Roboto Condensed and Barlow Condensed (SIL Open Font License), changed so every "
         .. "capital letter is drawn as a small letter. Licences are in media\\fonts.")
