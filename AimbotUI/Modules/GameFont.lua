@@ -214,21 +214,21 @@ end
 
 ----------------------------------------------------------------------
 -- Floating combat text (Blizzard_CombatText)
--- The game's combat text style is "fixed size": any font other than its own gets laid out with
--- wide gaps, whatever size we give it (2.46.0, 2.46.4) or squashed (2.46.2). So since 2.46.5
--- the game's lines are not given our font at all. Instead, after AddMessage (post-hook) each
--- new non-crit line gets a twin: one of OUR font strings, on our own frame, anchored to the
--- game's line, with the same text and colour in the lowercase font at the normal size. The
--- game's line is made see-through (SetTextColor / SetShadowColor alpha 0, method calls) and
--- keeps moving and fading as usual; our twin follows it and copies its fade every frame.
--- Every reuse of a game line goes through AddMessage again, which resets its colour, so a
--- reused line (crit, option off) shows normally and its old twin is hidden first.
+-- CombatTextFont (from SystemFont_World) carries the font flags "FILTER, FIXEDHEIGHT". The
+-- combat log saved by 2.46.6 showed it: FIXEDHEIGHT is what spread our font out (2.46.0,
+-- 2.46.4, and the 2.46.5 twin, which copied the flags). The line's text and position are
+-- secret on this client, so drawing a copy of the line is not workable either.
+-- Since 2.46.7: post-hook on CombatText:AddMessage. After the game has set the line up, the
+-- newest entry of CombatText.activeFontStrings (read only) gets SetFont(our file, the shown
+-- size, the game's flags WITHOUT FIXEDHEIGHT). Crit lines are skipped (they grow and shrink
+-- with SetTextHeight). The message is never read. Every reuse of a line starts from
+-- CombatTextFont again (InitializeFontString), so crits and option-off lines are untouched.
 ----------------------------------------------------------------------
 local combatHooked, combatLines = false, 0
 local fileMissing                 -- set in Apply (declared here so the hook can see it)
 
--- 2.46.6: what happened to the last few combat lines, saved in AimbotUIDB on /reload so the
--- cause can be read from the SavedVariables file (and shown by /aimbot diag).
+-- what happened to the last few combat lines, saved in AimbotUIDB on /reload (and shown by
+-- /aimbot diag)
 local function Note(entry)
     local db = NS.db and NS.db.mod and NS.db.mod.gamefont
     if not db then return end
@@ -245,116 +245,42 @@ local function Safe(v)
     return tostring(v)
 end
 
-local twinFrame
-local twins = {}                  -- game font string -> our twin font string
-local live = {}                   -- game font string -> true while its twin is showing
-
-local function UpdateTwins()
-    for line in pairs(live) do
-        local twin = twins[line]
-        local okV, visible = pcall(line.IsVisible, line)
-        if not okV or issecret(visible) or not visible then
-            twin:Hide()
-            live[line] = nil
-            if twin._aimbotSince and GetTime and GetTime() - twin._aimbotSince < 0.5 then
-                Note({ step = "twin hidden early: game line not visible", visible = Safe(visible), ok = Safe(okV) })
-            end
-        else
-            local okA, a = pcall(line.GetAlpha, line)
-            if okA and type(a) == "number" and not issecret(a) then twin:SetAlpha(a) end
-        end
+-- "FILTER, FIXEDHEIGHT" -> "FILTER"
+local function WithoutFixedHeight(flags)
+    if type(flags) ~= "string" or issecret(flags) then return "" end
+    local keep = {}
+    for part in flags:gmatch("[^,]+") do
+        part = part:gsub("^%s+", ""):gsub("%s+$", "")
+        if part ~= "" and part:upper() ~= "FIXEDHEIGHT" then keep[#keep + 1] = part end
     end
+    return table.concat(keep, ", ")
 end
-M._UpdateTwins = UpdateTwins     -- for the offline tests
+M._WithoutFixedHeight = WithoutFixedHeight   -- for the offline tests
 
-local function TwinFor(line)
-    if not twinFrame then
-        twinFrame = CreateFrame("Frame", nil, UIParent)
-        twinFrame:SetAllPoints(UIParent)
-        twinFrame:SetFrameStrata("MEDIUM")
-        twinFrame:SetScript("OnUpdate", UpdateTwins)
-    end
-    local twin = twins[line]
-    if not twin then
-        twin = twinFrame:CreateFontString(nil, "OVERLAY")
-        twins[line] = twin
-    end
-    return twin
-end
-
-local function DropTwin(line)
-    if live[line] then
-        twins[line]:Hide()
-        live[line] = nil
-    end
-end
-
-local function OnCombatAdd(frame, message, _, r, g, b, displayType)
-    local list = type(frame) == "table" and frame.activeFontStrings
-    if type(list) ~= "table" then return end
-    local line = list[#list]
-    if type(line) ~= "table" or type(line.SetTextColor) ~= "function" then return end
-    DropTwin(line)                 -- this game line is being reused: its old twin goes
+local function OnCombatAdd(frame, _, _, _, _, _, displayType)
     local db = NS.db and NS.db.mod and NS.db.mod.gamefont
     if not (db and db.enabled and db.combat ~= false) or fileMissing then return end
     if issecret(displayType) or displayType == "crit" then return end
-    if issecret(r) or issecret(g) or issecret(b) then return end
-    if type(r) ~= "number" or type(g) ~= "number" or type(b) ~= "number" then return end
-
-    local twin = TwinFor(line)
-    local flags = ""
-    local base = _G.CombatTextFont
-    if base and base.GetFont then
-        local okF, _, _, fl = pcall(base.GetFont, base)
-        if okF and type(fl) == "string" and not issecret(fl) then flags = fl end
+    local list = type(frame) == "table" and frame.activeFontStrings
+    if type(list) ~= "table" then return end
+    local line = list[#list]
+    if type(line) ~= "table" or type(line.SetFont) ~= "function" then return end
+    local _, _, _, gameFlags = pcall(line.GetFont, line)
+    local flags = WithoutFixedHeight(gameFlags)
+    local okS, done = pcall(line.SetFont, line, PathFor(db.font), CombatHeight(), flags)
+    if okS and done ~= false then
+        combatLines = combatLines + 1
+        local _, _, nowSize, nowFlags = pcall(line.GetFont, line)
+        Note({ step = "line set", gameFlags = Safe(gameFlags), flags = flags, size = Safe(nowSize), nowFlags = Safe(nowFlags) })
+    else
+        -- the client refused our file: back to the game's own setup for this line
+        local base = _G.CombatTextFont
+        if base then
+            pcall(line.SetFontObject, line, base)
+            pcall(line.SetTextHeight, line, CombatHeight())
+        end
+        Note({ step = "SetFont refused, game font kept", ok = Safe(okS), done = Safe(done) })
     end
-    local okF, done = pcall(twin.SetFont, twin, PathFor(db.font), CombatHeight(), flags)
-    if not okF or done == false then
-        Note({ step = "twin SetFont refused", ok = Safe(okF), done = Safe(done) })
-        return                                            -- leave the game's line as it is
-    end
-    local okT, errT = pcall(twin.SetText, twin, message)
-    if not okT then
-        Note({ step = "twin SetText failed", msgSecret = Safe(issecret(message)), err = tostring(errT):sub(1, 120) })
-        return
-    end
-    twin:SetTextColor(r, g, b, 1)
-    twin:SetShadowColor(0, 0, 0, 1)
-    twin:SetShadowOffset(1, -1)
-    twin:ClearAllPoints()
-    local okP, errP = pcall(twin.SetPoint, twin, "CENTER", line, "CENTER", 0, 0)
-    if not okP then
-        Note({ step = "twin SetPoint failed", err = tostring(errP):sub(1, 120) })
-        twin:Hide()
-        return
-    end
-    twin:SetAlpha(1)
-    twin:Show()
-
-    -- Only hide the game's copy once ours can be seen: shown, has a width, sits on screen.
-    local _, vis = pcall(twin.IsVisible, twin)
-    local _, w = pcall(twin.GetStringWidth, twin)
-    local _, cx, cy = pcall(twin.GetCenter, twin)
-    local _, lx, ly = pcall(line.GetCenter, line)
-    local _, la = pcall(line.GetAlpha, line)
-    local info = { step = "twin set", visible = Safe(vis), width = Safe(w), x = Safe(cx), y = Safe(cy),
-        lineX = Safe(lx), lineY = Safe(ly), lineAlpha = Safe(la), msgSecret = Safe(issecret(message)),
-        font = PathFor(db.font), flags = flags }
-    local good = vis == true and type(w) == "number" and not issecret(w) and w > 0
-        and type(cx) == "number" and not issecret(cx)
-    if not good then
-        info.step = "twin not usable, game line kept"
-        Note(info)
-        twin:Hide()
-        return
-    end
-    twin._aimbotSince = GetTime and GetTime() or 0
-    live[line] = true
-    -- hide the game's own copy of the line (it keeps moving and fading underneath)
-    pcall(line.SetTextColor, line, r, g, b, 0)
-    pcall(line.SetShadowColor, line, 0, 0, 0, 0)
-    combatLines = combatLines + 1
-    Note(info)
 end
 M._OnCombatAdd = OnCombatAdd     -- for the offline tests
 

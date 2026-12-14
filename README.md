@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.46.6**
+**Current version: 2.46.7**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.46.7
+
+- **Lowercase shield and heal text, properly this time.** The game's combat text style carries a hidden "fixed height" setting, and that was what spread the lowercase letters out. The lowercase font now goes on without it. Critical heals keep the game's font. `/reload` is enough.
 
 ## What's new in 2.46.6
 

@@ -2,6 +2,12 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.46.7
+
+- **Cause found from 2.46.6's saved `combatLog`:** `CombatTextFont`'s flags on this client are `"FILTER, FIXEDHEIGHT"`. Every earlier attempt passed those flags on: 2.46.0 (font object), 2.46.4 (SetFont on the line) and the 2.46.5 twin. `FIXEDHEIGHT` spreads out or squashes any font but the game's. The log also showed the message, the line's position and the twin's width are all secret here (`msgSecret = true`, `width/x/y = <secret>`). So the twin approach can't verify itself, and it is removed.
+- Now: the post-hook on `CombatText:AddMessage` gives the newest `activeFontStrings` line (non-crit) `SetFont(ourFile, CombatTextConstants.MessageHeight or 25, flags without FIXEDHEIGHT)`. `FILTER` and any outline are kept. Crit lines are left alone, and a refused file falls back to `SetFontObject(CombatTextFont)` + `SetTextHeight(25)`. `combatLog` keeps logging (`line set`: game flags, flags used, resulting size and flags).
+- Tests: `test_gamefont.lua` 11 rewritten (flag stripping; absorb line gets our font at 25 with `FILTER` only and no `SetTextHeight`; crit, refused file, option off and module off keep the game setup; log; hooked once). It errors on 2.46.6. 49 checks in total.
+
 ## 2.46.6
 
 - **No text at all on Ice Barrier with 2.46.5** (user). The game's line was made see-through but the twin was not seen, and the cause can't be told offline. Fail-safe: after the twin is set up, its `IsVisible()`, `GetStringWidth()` and `GetCenter()` are checked. The game's line is only made see-through when the twin is visible, has a non-zero, non-secret width and has a position. Otherwise the twin is hidden and the game's line stays as it is.
