@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.46.0**
+**Current version: 2.46.1**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.46.1
+
+- **Game Font leaves floating combat text alone.** Text like "+856 (absorb)" over a shield came out with huge gaps between letters in the lowercase font. Combat numbers now keep the font from the Damage Font tab. `/reload` is enough.
 
 ## What's new in 2.46.0
 

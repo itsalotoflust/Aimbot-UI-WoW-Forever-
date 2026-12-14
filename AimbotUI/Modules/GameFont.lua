@@ -147,9 +147,33 @@ local function RestoreAll()
     changedCount = 0
 end
 
+-- Text styles drawn in the 3D world (floating combat text such as "+856 (absorb)", world
+-- text). The game lays these out letter by letter, so another font comes out widely spaced.
+-- Combat numbers belong to the Damage Font tab anyway. Left alone, and put back if changed.
+local SKIP_PATTERNS = { "^CombatText", "^SystemFont_World", "^WorldFont", "Damage" }
+local function Skipped(obj)
+    local okN, name = pcall(function() return obj.GetName and obj:GetName() end)
+    if not okN or type(name) ~= "string" or issecret(name) then return false end
+    for _, pat in ipairs(SKIP_PATTERNS) do
+        if name:find(pat) then return true end
+    end
+    return false
+end
+M._Skipped = Skipped     -- for the offline tests
+
 local function SetAll(path)
     local count = 0
     EachFont(function(obj)
+        if Skipped(obj) then
+            if originals[obj] ~= nil then
+                local okG, _, size, flags = pcall(obj.GetFont, obj)
+                if okG and type(size) == "number" and not issecret(size) and size > 0 then
+                    pcall(obj.SetFont, obj, originals[obj], size, flags or "")
+                end
+                originals[obj] = nil
+            end
+            return
+        end
         local ok, file, size, flags = pcall(obj.GetFont, obj)
         if not ok or issecret(file) or issecret(size) or issecret(flags) then return end
         if type(file) ~= "string" or type(size) ~= "number" or size <= 0 then return end
@@ -305,7 +329,7 @@ function M.Build(page)
     page:Section("Notes", "Other addons")
     page:Note("Addons that pick their own font (Details!, WeakAuras, ElvUI, ...) keep it. In their font "
         .. "setting choose \"Aimbot Lowercase\" - both fonts are added to their lists automatically.")
-    page:Note("The floating damage numbers are set in the Damage Font tab. The Aimbot UI window has its "
+    page:Note("Floating combat text (damage, healing, \"+856 (absorb)\") keeps the game's font: it is set in the Damage Font tab. The Aimbot UI window has its "
         .. "own font setting too (Window tab -> Look -> Font).")
     page:Note("Fonts: Roboto Condensed and Barlow Condensed (SIL Open Font License), changed so every "
         .. "capital letter is drawn as a small letter. Licences are in media\\fonts.")

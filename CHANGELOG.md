@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.46.1
+
+- **Game Font skips combat text and world text** (user screenshot: the shield absorb text "+856 (absorb)" drawn with huge gaps between letters). The game draws floating combat text in the 3D world (Slug) and spaces it badly with the replacement font. Font objects whose name matches `^CombatText`, `^SystemFont_World`, `^WorldFont` or `Damage` are skipped. If one was changed earlier in the session, its original font is put back. Damage numbers stay with the Damage Font module. The tab note says so.
+- Tests: `test_gamefont.lua` 11 (combat and world text fonts untouched, normal UI fonts still changed). It fails on 2.46.0. 32 checks in total.
+
 ## 2.46.0
 
 - **New module `Modules/GameFont.lua` ("Game Font", Style group, `enabled = false` by default).** User asked for the all-lowercase streamer look (screenshot: every word lowercase across unit frames, quest tracker and the damage meter). The lowercase comes from the font file itself, so the module ships two fonts and applies one to every Font object:
