@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.46.3**
+**Current version: 2.46.4**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.46.4
+
+- **Fixed: unreadable green text over your character.** In 2.46.2 the shield and heal text ("+856(absorb)") was squashed into a dotted line. Each new line now gets the lowercase font at normal size. Critical heals keep the game's font. `/reload` is enough.
 
 ## What's new in 2.46.3
 

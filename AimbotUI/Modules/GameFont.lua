@@ -136,7 +136,6 @@ M._EachFont = EachFont   -- for the offline tests
 local originals = {}     -- font object -> the file it had before we changed it
 local origSize = {}      -- font object -> size before we changed it (combat text only)
 local changedCount = 0
-local fileMissing = false
 
 local function RestoreAll()
     for obj, file in pairs(originals) do
@@ -155,11 +154,12 @@ end
 -- Combat numbers belong to the Damage Font tab anyway. Left alone, and put back if changed.
 local SKIP_PATTERNS = { "^CombatText", "^SystemFont_World", "^WorldFont", "Damage" }
 
--- 2.46.2: the floating combat text over your character ("+856(absorb)", heals, crits) uses
--- CombatTextFont. The game builds it at the big world size (~64) and then shrinks each line
--- with SetTextHeight(25). With our font the letters shrink but the gaps between them don't,
--- which spread the text out. So these two get our font at the size the game draws them at.
-local COMBAT_FONTS = { CombatTextFont = true, CombatTextFontOutline = true }
+-- Floating combat text over your character ("+856(absorb)", heals). The game sets each line
+-- up from CombatTextFont (built at the big world size) and then shrinks it with SetTextHeight.
+-- Any font but the game's own comes out wrong that way: spread out (2.46.0) or squashed into a
+-- dotted line when the style itself was resized (2.46.2). So the style is left alone and, from
+-- 2.46.3, each new non-crit line gets our font directly at the size it is shown at (see the
+-- CombatText hook below). Crits keep the game font: they grow and shrink with SetTextHeight.
 local function CombatHeight()
     local C = _G.CombatTextConstants
     local h = type(C) == "table" and C.MessageHeight
@@ -173,7 +173,7 @@ local function FontName(obj)
 end
 local function Skipped(obj)
     local name = FontName(obj)
-    if not name or COMBAT_FONTS[name] then return false end
+    if not name then return false end
     for _, pat in ipairs(SKIP_PATTERNS) do
         if name:find(pat) then return true end
     end
@@ -181,47 +181,82 @@ local function Skipped(obj)
 end
 M._Skipped = Skipped     -- for the offline tests
 
-local function SetAll(path, combatOn)
+local function SetAll(path)
     local count = 0
     EachFont(function(obj)
         if Skipped(obj) then
             if originals[obj] ~= nil then
                 local okG, _, size, flags = pcall(obj.GetFont, obj)
                 if okG and type(size) == "number" and not issecret(size) and size > 0 then
-                    pcall(obj.SetFont, obj, originals[obj], size, flags or "")
+                    pcall(obj.SetFont, obj, originals[obj], origSize[obj] or size, flags or "")
                 end
-                originals[obj] = nil
+                originals[obj], origSize[obj] = nil, nil
             end
             return
         end
         local ok, file, size, flags = pcall(obj.GetFont, obj)
         if not ok or issecret(file) or issecret(size) or issecret(flags) then return end
         if type(file) ~= "string" or type(size) ~= "number" or size <= 0 then return end
-        local newSize = size
-        if COMBAT_FONTS[FontName(obj) or ""] and combatOn then
-            newSize = CombatHeight()
-        elseif COMBAT_FONTS[FontName(obj) or ""] then
-            -- combat text option off: leave it (and put it back if we changed it)
-            if originals[obj] ~= nil then
-                pcall(obj.SetFont, obj, originals[obj], origSize[obj] or size, flags or "")
-                originals[obj], origSize[obj] = nil, nil
-            end
-            return
-        end
-        if file ~= path or newSize ~= size then
+        if file ~= path then
             if originals[obj] == nil then originals[obj] = file end
-            if newSize ~= size and origSize[obj] == nil then origSize[obj] = size end
-            local okS, done = pcall(obj.SetFont, obj, path, newSize, flags or "")
+            local okS, done = pcall(obj.SetFont, obj, path, size, flags or "")
             if not okS or done == false then
                 -- the client refused the file: put this one back as it was
-                pcall(obj.SetFont, obj, originals[obj], origSize[obj] or size, flags or "")
-                originals[obj], origSize[obj] = nil, nil
+                pcall(obj.SetFont, obj, originals[obj], size, flags or "")
+                originals[obj] = nil
                 return
             end
         end
         if originals[obj] ~= nil then count = count + 1 end
     end)
     changedCount = count
+end
+
+----------------------------------------------------------------------
+-- Floating combat text (Blizzard_CombatText)
+-- Post-hook on the CombatText frame's AddMessage. After the game has set up the new line, it
+-- is the last entry of CombatText.activeFontStrings (read only). We call SetFont on that one
+-- font string with our file at the shown size. Method calls in pcall only; the message text
+-- is never read. Lines are set up from CombatTextFont again every time they are reused, so a
+-- reused line starts from the game font.
+----------------------------------------------------------------------
+local combatHooked, combatLines = false, 0
+local fileMissing                 -- set in Apply (declared here so the hook can see it)
+
+local function OnCombatAdd(frame, _, _, _, _, _, displayType)
+    local db = NS.db and NS.db.mod and NS.db.mod.gamefont
+    if not (db and db.enabled and db.combat ~= false) or fileMissing then return end
+    if issecret(displayType) or displayType == "crit" then return end
+    local list = type(frame) == "table" and frame.activeFontStrings
+    if type(list) ~= "table" then return end
+    local fs = list[#list]
+    if type(fs) ~= "table" or type(fs.SetFont) ~= "function" then return end
+    local flags = ""
+    local base = _G.CombatTextFont
+    if base and base.GetFont then
+        local okF, _, _, fl = pcall(base.GetFont, base)
+        if okF and type(fl) == "string" and not issecret(fl) then flags = fl end
+    end
+    local okS, done = pcall(fs.SetFont, fs, PathFor(db.font), CombatHeight(), flags)
+    if okS and done ~= false then
+        combatLines = combatLines + 1
+    elseif base then
+        -- the client refused our file: back to the game's own setup for this line
+        pcall(fs.SetFontObject, fs, base)
+        pcall(fs.SetTextHeight, fs, CombatHeight())
+    end
+end
+M._OnCombatAdd = OnCombatAdd     -- for the offline tests
+
+local function HookCombatText()
+    if combatHooked then return end
+    local ct = _G.CombatText
+    if type(ct) ~= "table" or type(ct.AddMessage) ~= "function" or type(hooksecurefunc) ~= "function" then return end
+    local ok = pcall(hooksecurefunc, ct, "AddMessage", function(...)
+        local okH, err = pcall(OnCombatAdd, ...)
+        if not okH then NS.ReportError("Game Font combat text", err) end
+    end)
+    if ok then combatHooked = true end
 end
 
 ----------------------------------------------------------------------
@@ -265,11 +300,12 @@ function M:Apply()
     local path = PathFor(s.font)
     fileMissing = FileKnown(path) == false
     if s.enabled and not fileMissing then
-        SetAll(path, s.combat ~= false)
+        SetAll(path)
     else
         RestoreAll()
     end
     SetNameFont()
+    HookCombatText()
     if M.Refresh then pcall(M.Refresh) end
 end
 
@@ -287,8 +323,10 @@ function M:Init()
     SetNameFont()
     RegisterSharedMedia()
     -- addons that load after us can create new font objects or reset ours
+    HookCombatText()
     NS.On("ADDON_LOADED", function(_, name)
         if name == ADDON_NAME then return end
+        if name == "Blizzard_CombatText" then HookCombatText() end
         SetNameFont()
         ApplySoon()
     end)
@@ -303,6 +341,7 @@ function M:Diagnose()
         .. "   GetFonts available: " .. tostring(type(_G.GetFonts) == "function"))
     NS.Print("  UNIT_NAME_FONT = " .. tostring(_G.UNIT_NAME_FONT))
     NS.Print("  offered to SharedMedia addons: " .. tostring(lsmDone))
+    NS.Print("  combat text hooked: " .. tostring(combatHooked) .. "   lines set: " .. tostring(combatLines))
 end
 
 ----------------------------------------------------------------------
@@ -321,7 +360,7 @@ function M.Build(page)
         "Player and NPC names in the world. Needs a log out to the character select screen and back in.")
     page:Check("Floating combat text too", function() return S().combat ~= false end,
         function(v) S().combat = v; NS.ApplyModule("gamefont") end,
-        "Heals, absorbs and shields over your character, like \"+856(absorb)\". Needs a /reload.")
+        "Heals, absorbs and shields over your character, like \"+856(absorb)\". Crits keep the game font.")
 
     page:Section("Preview", "How it looks", { pinned = true })
     local box = page:Container()

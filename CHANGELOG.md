@@ -2,6 +2,13 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.46.4
+
+- **Combat text squashed into a dotted line** (user screenshot after 2.46.2). Building `CombatTextFont` at 25 with our font and letting the game call `SetTextHeight(25)` made the glyphs tiny. Any non-game font reacts badly to the `SetTextHeight` shrink. The 2.46.2 resize is removed: `CombatTextFont` / `CombatTextFontOutline` are skipped again and keep their file and size.
+  - Instead: `hooksecurefunc(CombatText, "AddMessage", ...)`, hooked at load, on `ADDON_LOADED` of `Blizzard_CombatText`, and in `Apply`. After the game has set up the line, the newest entry of `CombatText.activeFontStrings` (read only) gets `SetFont(ourFile, CombatTextConstants.MessageHeight or 25, CombatTextFont's flags)`. No `SetTextHeight` scaling applies to it. Crit lines (`displayType == "crit"`) are skipped, because they animate with `SetTextHeight`. The message text is never read. If the client refuses the file, the line gets `SetFontObject(CombatTextFont)` + `SetTextHeight(25)` back. Reused lines start from `CombatTextFont` again (`InitializeFontString`), so turning the option or module off works for new lines at once.
+  - `/aimbot diag`: combat text hooked, lines set.
+- Tests: `test_gamefont.lua` 11 rewritten against a stub CombatText frame: style untouched; absorb line at 25 with no `SetTextHeight`; crit untouched; refused file; option off; module off; hooked once; no leaked globals. 5 of its checks fail on 2.46.3. 43 checks in total.
+
 ## 2.46.3
 
 - Game Font live preview text changed from "Yesmasterxo Forever" to "Aimbot from Ascension" (user request). The lowercase font draws it as "aimbot from ascension".

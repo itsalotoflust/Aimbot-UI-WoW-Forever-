@@ -1,4 +1,4 @@
-AIMBOT UI  v2.46.3  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.46.4  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.46.4
+  - Game Font: fixed the green text over your character ("+856(absorb)") being squashed
+    into an unreadable line in 2.46.2. Each new line now gets the lowercase font at normal
+    size. Critical heals keep the game font. /reload is enough.
 
 NEW IN 2.46.3
   - Game Font: the preview at the top of the tab now reads "aimbot from ascension".
