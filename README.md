@@ -2,9 +2,18 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.46.8**
+**Current version: 2.47.0**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.47.0
+
+- **New module: Item Level** (QoL group, on). Shows the item level of gear:
+  - in **every item tooltip**: bags, bank, auction house, loot, vendors, quest rewards and chat links ("Item Level 66"). It's skipped if the tooltip already shows one.
+  - on your **character sheet**: the number on each equipped item, plus your **average item level**.
+  - on the **inspect window**: the same for the person you inspect.
+
+  The numbers can be coloured by item quality, resized, and placed at the top, middle or bottom of each item. They follow the Game Font when that module is on. Open it with `/aimbot ilvl`. **New file:** close the game completely and start it again (a `/reload` won't load it).
 
 ## What's new in 2.46.8
 

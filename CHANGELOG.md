@@ -2,6 +2,16 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.47.0
+
+- **New module `Modules/ItemLevel.lua` ("Item Level", QoL, `enabled = true`)**, written from scratch (user request: item level of all gear).
+  - Tooltips: `TooltipDataProcessor.AddTooltipPostCall(Item)` (fallback `OnTooltipSetItem` on GameTooltip, ItemRefTooltip and the shopping tooltips). The item comes from `tooltip:GetItem()`, then `data.hyperlink`, then `data.id`. The line is `ITEM_LEVEL` formatted, and it is skipped if `data.lines` or the tooltip's text already matches it. Gear only: not bags, quivers or non-equippable items. Once per tooltip until it is cleared or hidden. Secret values are skipped.
+  - Item level: `C_Item.GetItemInfo` (or `GetItemInfo`), raised to `GetDetailedItemLevelInfo(link)` when the client has it.
+  - Character sheet and inspect window: our own font strings on the `Character<Slot>Slot` / `Inspect<Slot>Slot` buttons (created with `CreateFontString`, kept in our own table, no fields written). Read with `GetInventoryItemLink`. The inspect unit is `InspectFrame.unit` (read), falling back to `target`. Updated on `OnShow` (HookScript), `PLAYER_EQUIPMENT_CHANGED`, `UNIT_INVENTORY_CHANGED` (player), `INSPECT_READY`, and throttled on `GET_ITEM_INFO_RECEIVED`. Items still loading are retried after 0.5 s. No work is done while the frames are closed.
+  - Average: 17 slots (shirt and tabard left out, ranged / relic counted), empty slots count as 0, and a 2H weapon counts twice when the off hand is empty. Shown at the top of the character model / inspect model.
+  - Options: tooltip, character, inspect, average, colour by quality, text size 9-20, position (bottom / top / middle). The numbers use the Game Font when it is on. Slash aliases: `ilvl`, `itemlevel`, `gear`, `gearscore`. `/aimbot diag` shows the hook type, counts and your average.
+- Tests: new `test_itemlevel.lua` (38): lookups (link, bag, cloth, unknown, secret); tooltip line, no duplicate, existing line, non-gear, secret, option off; average maths; character slots, colour, empty slot, unequip, options, position, module off, closed sheet; inspect with a secret link; OnShow hooks; TOC; no leaked globals. It fails on 2.46.8 (no module).
+
 ## 2.46.8
 
 - **Chat error** (user screenshot): `GameFont.lua:271: attempt to compare local 'done' (a secret boolean value, while execution tainted by 'aimbotui')`. On this client `FontString:SetFont` can return a secret boolean, and the code compared it (`done ~= false`). The font had already been applied, so only the log entry was skipped and the error reported. New `Refused(done)`: a secret answer counts as success, and only a readable `false` counts as refused. Used for the combat text lines and the font object pass.

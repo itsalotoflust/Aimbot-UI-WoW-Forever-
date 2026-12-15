@@ -1,4 +1,4 @@
-AIMBOT UI  v2.46.8  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.47.0  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,15 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.47.0
+  - New module "Item Level" (QoL group, on): shows the item level of gear
+      * in every item tooltip - bags, bank, auction house, loot, vendors, quest rewards,
+        chat links ("Item Level 66"; skipped if the tooltip already shows one)
+      * on your character sheet: the number on each item, and your average item level
+      * on the inspect window: the same for the person you inspect
+    Numbers can be coloured by quality, sized and placed top / middle / bottom.
+    Open with /aimbot ilvl. NEW FILE: close the game completely and start it again.
 
 NEW IN 2.46.8
   - Game Font: fixed the chat error "error in Game Font combat text ... attempt to compare

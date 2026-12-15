@@ -3664,6 +3664,7 @@ local ALIASES = {
     lorti = "lorti", skin = "lorti", ui = "lorti", style = "lorti",
     damage = "damage", font = "damage", fonts = "damage", nicedamage = "damage",
     gamefont = "gamefont", uifont = "gamefont", lowercase = "gamefont", globalfont = "gamefont",
+    ilvl = "ilvl", itemlevel = "ilvl", gear = "ilvl", gearscore = "ilvl",
     sparkle = "sparkle", flash = "sparkle", buttonflash = "sparkle",
     mana = "manacost", cost = "manacost", costs = "manacost", manacost = "manacost",
     range = "range",
