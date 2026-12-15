@@ -2,6 +2,11 @@
 
 All notable changes to Aimbot UI, newest first. The latest version is also summarised under "What's new" in [README.md](README.md).
 
+## 2.46.8
+
+- **Chat error** (user screenshot): `GameFont.lua:271: attempt to compare local 'done' (a secret boolean value, while execution tainted by 'aimbotui')`. On this client `FontString:SetFont` can return a secret boolean, and the code compared it (`done ~= false`). The font had already been applied, so only the log entry was skipped and the error reported. New `Refused(done)`: a secret answer counts as success, and only a readable `false` counts as refused. Used for the combat text lines and the font object pass.
+- Tests: `test_gamefont.lua` 13 (Refused helper; secret answer keeps our font and reports no error). It fails on 2.46.7. 54 checks in total.
+
 ## 2.46.7
 
 - **Cause found from 2.46.6's saved `combatLog`:** `CombatTextFont`'s flags on this client are `"FILTER, FIXEDHEIGHT"`. Every earlier attempt passed those flags on: 2.46.0 (font object), 2.46.4 (SetFont on the line) and the 2.46.5 twin. `FIXEDHEIGHT` spreads out or squashes any font but the game's. The log also showed the message, the line's position and the twin's width are all secret here (`msgSecret = true`, `width/x/y = <secret>`). So the twin approach can't verify itself, and it is removed.

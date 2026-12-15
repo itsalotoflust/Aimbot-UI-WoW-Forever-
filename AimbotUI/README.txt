@@ -1,4 +1,4 @@
-AIMBOT UI  v2.46.7  -  for World of Warcraft "Forever"
+AIMBOT UI  v2.46.8  -  for World of Warcraft "Forever"
 =====================================================
 
 INSTALL
@@ -9,6 +9,11 @@ INSTALL
 3. Start the game. At the character screen click "AddOns" and make sure
    Aimbot UI is ticked (tick "Load out of date AddOns" if it is greyed).
 4. In game type  /aimbot  (or /aui) to open the window.
+
+NEW IN 2.46.8
+  - Game Font: fixed the chat error "error in Game Font combat text ... attempt to compare
+    local 'done' (a secret boolean value)" that could show when combat text appeared.
+    /reload is enough.
 
 NEW IN 2.46.7
   - Game Font: shield and heal text ("+856(absorb)") in the lowercase font with normal

@@ -46,6 +46,14 @@ M.FONTS = FONTS
 local function S() return NS.db.mod.gamefont end
 local issecret = NS.IsSecret or function() return false end
 
+-- SetFont answers true/false, but on this client the answer can be a secret value, and
+-- comparing a secret is an error (2.46.8). Only a readable false counts as "refused".
+local function Refused(done)
+    if issecret(done) then return false end
+    return done == false
+end
+M._Refused = Refused   -- for the offline tests
+
 local function PathFor(id)
     for _, f in ipairs(FONTS) do
         if f[1] == id then return f[3] end
@@ -200,7 +208,7 @@ local function SetAll(path)
         if file ~= path then
             if originals[obj] == nil then originals[obj] = file end
             local okS, done = pcall(obj.SetFont, obj, path, size, flags or "")
-            if not okS or done == false then
+            if not okS or Refused(done) then
                 -- the client refused the file: put this one back as it was
                 pcall(obj.SetFont, obj, originals[obj], size, flags or "")
                 originals[obj] = nil
@@ -268,7 +276,7 @@ local function OnCombatAdd(frame, _, _, _, _, _, displayType)
     local _, _, _, gameFlags = pcall(line.GetFont, line)
     local flags = WithoutFixedHeight(gameFlags)
     local okS, done = pcall(line.SetFont, line, PathFor(db.font), CombatHeight(), flags)
-    if okS and done ~= false then
+    if okS and not Refused(done) then
         combatLines = combatLines + 1
         local _, _, nowSize, nowFlags = pcall(line.GetFont, line)
         Note({ step = "line set", gameFlags = Safe(gameFlags), flags = flags, size = Safe(nowSize), nowFlags = Safe(nowFlags) })

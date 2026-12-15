@@ -2,9 +2,13 @@
 
 An all-in-one interface addon suite for **World of Warcraft Forever** (interface 16001).
 
-**Current version: 2.46.7**
+**Current version: 2.46.8**
 
 Open it in game with `/aimbot` (or `/aui`). Every module has its own tab and its own on/off switch, and if one module hits a problem it reports in chat and the rest keep running.
+
+## What's new in 2.46.8
+
+- **Fixed a chat error** with Game Font's combat text: "error in Game Font combat text ... attempt to compare local 'done' (a secret boolean value)". The text itself already looked right; only the error message is gone. `/reload` is enough.
 
 ## What's new in 2.46.7
 
